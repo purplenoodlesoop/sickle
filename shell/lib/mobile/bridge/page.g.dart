@@ -226,6 +226,8 @@ class PageState {
     required this.audible,
     required this.desktop,
     required this.secure,
+    required this.typed,
+    required this.capturing,
     this.mediaTitle,
   });
 
@@ -243,6 +245,12 @@ class PageState {
 
   bool secure;
 
+  /// Something was typed on it that is not sent.
+  bool typed;
+
+  /// It uses the camera or the microphone.
+  bool capturing;
+
   String? mediaTitle;
 
   List<Object?> _toList() {
@@ -254,6 +262,8 @@ class PageState {
       audible,
       desktop,
       secure,
+      typed,
+      capturing,
       mediaTitle,
     ];
   }
@@ -272,7 +282,9 @@ class PageState {
       audible: result[4]! as bool,
       desktop: result[5]! as bool,
       secure: result[6]! as bool,
-      mediaTitle: result[7] as String?,
+      typed: result[7]! as bool,
+      capturing: result[8]! as bool,
+      mediaTitle: result[9] as String?,
     );
   }
 
@@ -292,6 +304,8 @@ class PageState {
         _deepEquals(audible, other.audible) &&
         _deepEquals(desktop, other.desktop) &&
         _deepEquals(secure, other.secure) &&
+        _deepEquals(typed, other.typed) &&
+        _deepEquals(capturing, other.capturing) &&
         _deepEquals(mediaTitle, other.mediaTitle);
   }
 
@@ -301,7 +315,7 @@ class PageState {
 
   @override
   String toString() {
-    return 'PageState(id: $id, loading: $loading, canGoBack: $canGoBack, canGoForward: $canGoForward, audible: $audible, desktop: $desktop, secure: $secure, mediaTitle: $mediaTitle)';
+    return 'PageState(id: $id, loading: $loading, canGoBack: $canGoBack, canGoForward: $canGoForward, audible: $audible, desktop: $desktop, secure: $secure, typed: $typed, capturing: $capturing, mediaTitle: $mediaTitle)';
   }
 }
 
@@ -676,6 +690,27 @@ class PageHost {
     );
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
       <Object?>[pages, shown],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  /// Of the pages of all other tabs nothing is kept.
+  Future<void> keepOnly(List<String> tabs) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.shell.PageHost.keepOnly$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[tabs],
     );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
@@ -1180,6 +1215,9 @@ abstract class PageEvents {
 
   void snapshot(String tab, String path);
 
+  /// Whether Sickle waits for what the person does in a screen of another app that it opened itself.
+  void elsewhere(bool waits);
+
   void painted(String tab);
 
   void iconsFound(String tab, List<String> icons, String page);
@@ -1520,6 +1558,31 @@ abstract class PageEvents {
           final String arg_path = args[1]! as String;
           try {
             api.snapshot(arg_tab, arg_path);
+            return wrapResponse(empty: true);
+          } on PlatformException catch (e) {
+            return wrapResponse(error: e);
+          } catch (e) {
+            return wrapResponse(
+              error: PlatformException(code: 'error', message: e.toString()),
+            );
+          }
+        });
+      }
+    }
+    {
+      final pigeonVar_channel = BasicMessageChannel<Object?>(
+        'dev.flutter.pigeon.shell.PageEvents.elsewhere$messageChannelSuffix',
+        pigeonChannelCodec,
+        binaryMessenger: binaryMessenger,
+      );
+      if (api == null) {
+        pigeonVar_channel.setMessageHandler(null);
+      } else {
+        pigeonVar_channel.setMessageHandler((Object? message) async {
+          final List<Object?> args = message! as List<Object?>;
+          final bool arg_waits = args[0]! as bool;
+          try {
+            api.elsewhere(arg_waits);
             return wrapResponse(empty: true);
           } on PlatformException catch (e) {
             return wrapResponse(error: e);

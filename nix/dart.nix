@@ -42,6 +42,8 @@ in
     files."android/updates.properties" = pkgs.writeText "updates.properties" ''
       key=${updates.key}
       signer=${updates.signer}
+      app=${updates.app}
+      build=${updates.build}
     '';
     files."android/app/src/main/assets/ublock-origin" = pkgs.fetchzip {
       url = "https://addons.mozilla.org/firefox/downloads/file/5290541/ublock_origin-1.77.0.xpi";

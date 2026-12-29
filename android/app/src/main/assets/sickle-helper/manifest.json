@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Sickle helper",
-  "version": "1.2",
+  "version": "1.3",
   "browser_specific_settings": {
     "gecko": {
       "id": "helper@sickle.app"
@@ -27,7 +27,8 @@
         "<all_urls>"
       ],
       "js": [
-        "touch.js"
+        "touch.js",
+        "typed.js"
       ],
       "run_at": "document_start",
       "all_frames": true

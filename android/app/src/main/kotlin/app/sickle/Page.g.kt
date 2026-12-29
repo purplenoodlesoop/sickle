@@ -315,6 +315,10 @@ data class PageState (
   val audible: Boolean,
   val desktop: Boolean,
   val secure: Boolean,
+  /** Something was typed on it that is not sent. */
+  val typed: Boolean,
+  /** It uses the camera or the microphone. */
+  val capturing: Boolean,
   val mediaTitle: String? = null
 )
  {
@@ -327,8 +331,10 @@ data class PageState (
       val audible = pigeonVar_list[4] as Boolean
       val desktop = pigeonVar_list[5] as Boolean
       val secure = pigeonVar_list[6] as Boolean
-      val mediaTitle = pigeonVar_list[7] as String?
-      return PageState(id, loading, canGoBack, canGoForward, audible, desktop, secure, mediaTitle)
+      val typed = pigeonVar_list[7] as Boolean
+      val capturing = pigeonVar_list[8] as Boolean
+      val mediaTitle = pigeonVar_list[9] as String?
+      return PageState(id, loading, canGoBack, canGoForward, audible, desktop, secure, typed, capturing, mediaTitle)
     }
   }
   fun toList(): List<Any?> {
@@ -340,6 +346,8 @@ data class PageState (
       audible,
       desktop,
       secure,
+      typed,
+      capturing,
       mediaTitle,
     )
   }
@@ -351,7 +359,7 @@ data class PageState (
       return true
     }
     val other = other as PageState
-    return PagePigeonUtils.deepEquals(this.id, other.id) && PagePigeonUtils.deepEquals(this.loading, other.loading) && PagePigeonUtils.deepEquals(this.canGoBack, other.canGoBack) && PagePigeonUtils.deepEquals(this.canGoForward, other.canGoForward) && PagePigeonUtils.deepEquals(this.audible, other.audible) && PagePigeonUtils.deepEquals(this.desktop, other.desktop) && PagePigeonUtils.deepEquals(this.secure, other.secure) && PagePigeonUtils.deepEquals(this.mediaTitle, other.mediaTitle)
+    return PagePigeonUtils.deepEquals(this.id, other.id) && PagePigeonUtils.deepEquals(this.loading, other.loading) && PagePigeonUtils.deepEquals(this.canGoBack, other.canGoBack) && PagePigeonUtils.deepEquals(this.canGoForward, other.canGoForward) && PagePigeonUtils.deepEquals(this.audible, other.audible) && PagePigeonUtils.deepEquals(this.desktop, other.desktop) && PagePigeonUtils.deepEquals(this.secure, other.secure) && PagePigeonUtils.deepEquals(this.typed, other.typed) && PagePigeonUtils.deepEquals(this.capturing, other.capturing) && PagePigeonUtils.deepEquals(this.mediaTitle, other.mediaTitle)
   }
 
   override fun hashCode(): Int {
@@ -363,11 +371,13 @@ data class PageState (
     result = 31 * result + PagePigeonUtils.deepHash(this.audible)
     result = 31 * result + PagePigeonUtils.deepHash(this.desktop)
     result = 31 * result + PagePigeonUtils.deepHash(this.secure)
+    result = 31 * result + PagePigeonUtils.deepHash(this.typed)
+    result = 31 * result + PagePigeonUtils.deepHash(this.capturing)
     result = 31 * result + PagePigeonUtils.deepHash(this.mediaTitle)
     return result
   }
   override fun toString(): String {
-    return "PageState(id=$id, loading=$loading, canGoBack=$canGoBack, canGoForward=$canGoForward, audible=$audible, desktop=$desktop, secure=$secure, mediaTitle=$mediaTitle)"
+    return "PageState(id=$id, loading=$loading, canGoBack=$canGoBack, canGoForward=$canGoForward, audible=$audible, desktop=$desktop, secure=$secure, typed=$typed, capturing=$capturing, mediaTitle=$mediaTitle)"
   }
 }
 
@@ -676,6 +686,8 @@ private open class PagePigeonCodec : StandardMessageCodec() {
 interface PageHost {
   fun profileDirectory(): String
   fun show(pages: List<PageSpec>, shown: String?)
+  /** Of the pages of all other tabs nothing is kept. */
+  fun keepOnly(tabs: List<String>)
   fun navigate(tab: String, url: String)
   fun recreate(tab: String)
   fun goBack(tab: String)
@@ -741,6 +753,24 @@ interface PageHost {
             val shownArg = args[1] as String?
             val wrapped: List<Any?> = try {
               api.show(pagesArg, shownArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              PagePigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.shell.PageHost.keepOnly$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val tabsArg = args[0] as List<String>
+            val wrapped: List<Any?> = try {
+              api.keepOnly(tabsArg)
               listOf(null)
             } catch (exception: Throwable) {
               PagePigeonUtils.wrapError(exception)
@@ -1414,6 +1444,26 @@ class PageEvents(private val binaryMessenger: BinaryMessenger, private val messa
       val channelName = "dev.flutter.pigeon.shell.PageEvents.snapshot$separatedMessageChannelSuffix"
       val channel = BasicMessageChannel<Any?>(binaryMessenger, channelName, codec)
       channel.send(listOf(tabArg, pathArg)) {
+        if (it is List<*>) {
+          if (it.size > 1) {
+            continuation.resumeWithException(FlutterError(it[0] as String, it[1] as String, it[2] as String?))
+          } else {
+            continuation.resume(Unit)
+          }
+        } else {
+          continuation.resumeWithException(PagePigeonUtils.createConnectionError(channelName))
+        } 
+      }
+    }
+  }
+  /** Whether Sickle waits for what the person does in a screen of another app that it opened itself. */
+  suspend fun elsewhere(waitsArg: Boolean)
+{
+    val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+    return suspendCancellableCoroutine { continuation ->
+      val channelName = "dev.flutter.pigeon.shell.PageEvents.elsewhere$separatedMessageChannelSuffix"
+      val channel = BasicMessageChannel<Any?>(binaryMessenger, channelName, codec)
+      channel.send(listOf(waitsArg)) {
         if (it is List<*>) {
           if (it.size > 1) {
             continuation.resumeWithException(FlutterError(it[0] as String, it[1] as String, it[2] as String?))

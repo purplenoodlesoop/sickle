@@ -58,7 +58,7 @@ class _Mac {
 
   late final scope = Scope(
     overrides: {
-      ...Updating.overrides((
+      ...Updating.asked((
         standing: () async => now,
         allowed: () async => allowed,
       )),

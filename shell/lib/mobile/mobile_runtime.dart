@@ -6,7 +6,8 @@ import "package:fast_immutable_collections/fast_immutable_collections.dart";
 import "package:flutter/foundation.dart";
 import "package:shell/core/core_session.dart";
 import "package:shell/mobile/bridge/page.g.dart";
-import "package:shell/update/model/standing.dart";
+import "package:shell/mobile/store/standing.dart";
+import "package:shell/update/store/updating.dart";
 import "package:sickle_core/sickle_core.dart" as core;
 
 class GeckoEngine implements core.Engine {
@@ -29,13 +30,7 @@ class MobileRuntime implements PageEvents {
     : session = CoreSession(
         GeckoEngine(pages),
         phone: true,
-        standing: (state) async => Standing(
-          privateTabs: state.spaces
-              .where((space) => space.isPrivate)
-              .expand((space) => space.tabs)
-              .length,
-        ),
-        installsAllowed: pages.allowInstalls,
+        updates: Updating.known(phoneStanding, allowed: pages.allowInstalls),
       );
 
   final PageHost pages;
@@ -80,10 +75,12 @@ class MobileRuntime implements PageEvents {
 
   Future<void> start() async {
     session.start();
+    scope.read(holds);
     PageEvents.setUp(this);
     final profile = await pages.profileDirectory();
     _iconCache = core.IconCache(Directory("$profile/../icons"));
     await session.open(profile, deviceName: await pages.deviceName());
+    await pages.keepOnly(state.persisted.tabIds.toList());
     _knownIcons();
     _closing = scope.listen<({String id, DateTime at, ISet<String> live})>(
       core.tabClosed,
@@ -224,7 +221,7 @@ class MobileRuntime implements PageEvents {
       at: DateTime.now(),
       live: live,
       playing: _playing,
-      holding: const ISetConst<String>({}),
+      holding: _typed,
       constrained: false,
     )).settled;
   }
@@ -233,6 +230,13 @@ class MobileRuntime implements PageEvents {
     for (final MapEntry(:key, :value) in _facts.entries)
       if (value.audible) key,
   }.lock;
+
+  ISet<String> get _typed => {
+    for (final MapEntry(:key, :value) in _facts.entries)
+      if (value.typed) key,
+  }.lock;
+
+  void hold(Hold by, {required bool on}) => scope.fire(held, (by: by, on: on));
 
   void _knownIcons() {
     final cache = _iconCache;
@@ -345,6 +349,8 @@ class MobileRuntime implements PageEvents {
         mediaTitle: page.mediaTitle,
         canGoBack: page.canGoBack,
         canGoForward: page.canGoForward,
+        typed: page.typed,
+        capturing: page.capturing,
       ),
     );
     unawaited(_report());
@@ -397,8 +403,13 @@ class MobileRuntime implements PageEvents {
     }
     _shown = (pages: const <PageSpec>[], tab: null);
     _blocking = null;
+    _facts = const IMapConst({});
+    hold(Hold.elsewhere, on: false);
     unawaited(_sync().then((_) => launched()));
   }
+
+  @override
+  void elsewhere(bool waits) => hold(Hold.elsewhere, on: waits);
 
   @override
   void snapshot(String tab, String path) => onSnapshot(tab, path);

@@ -15,6 +15,8 @@ _PageFacts _$PageFactsFromJson(Map<String, dynamic> json) => _PageFacts(
   canGoBack: json['canGoBack'] as bool? ?? false,
   canGoForward: json['canGoForward'] as bool? ?? false,
   translated: json['translated'] as bool? ?? false,
+  typed: json['typed'] as bool? ?? false,
+  capturing: json['capturing'] as bool? ?? false,
 );
 
 Map<String, dynamic> _$PageFactsToJson(_PageFacts instance) =>
@@ -27,6 +29,8 @@ Map<String, dynamic> _$PageFactsToJson(_PageFacts instance) =>
       'canGoBack': instance.canGoBack,
       'canGoForward': instance.canGoForward,
       'translated': instance.translated,
+      'typed': instance.typed,
+      'capturing': instance.capturing,
     };
 
 _NativeFacts _$NativeFactsFromJson(Map<String, dynamic> json) => _NativeFacts(

@@ -20,6 +20,7 @@ import "package:shell/mobile/store/prompts.dart";
 import "package:shell/mobile/store/security.dart";
 import "package:shell/mobile/store/sheet.dart";
 import "package:shell/mobile/store/snapshots.dart";
+import "package:shell/mobile/store/standing.dart";
 import "package:shell/mobile/widget/empty_space.dart";
 import "package:shell/mobile/widget/link_sheet.dart";
 import "package:shell/mobile/widget/mobile_sheet.dart";
@@ -82,6 +83,14 @@ class _MobileAppState extends State<MobileApp> {
           .stream(covered)
           .distinct()
           .listen((full) => unawaited(widget.runtime.pages.cover(full))),
+      _scope
+          .stream(peek)
+          .listen((shown) => widget.runtime.hold(Hold.peek, on: shown != null)),
+      _scope
+          .stream(prompts)
+          .listen(
+            (asked) => widget.runtime.hold(Hold.prompt, on: asked.isNotEmpty),
+          ),
     ];
     widget.runtime
       ..onBack = _back

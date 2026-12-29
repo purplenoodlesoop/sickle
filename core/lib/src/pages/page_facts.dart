@@ -16,6 +16,8 @@ abstract class PageFacts with _$PageFacts {
     @Default(false) bool canGoBack,
     @Default(false) bool canGoForward,
     @Default(false) bool translated,
+    @Default(false) bool typed,
+    @Default(false) bool capturing,
   }) = _PageFacts;
 
   factory PageFacts.fromJson(Map<String, Object?> json) =>

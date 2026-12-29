@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$PageFacts {
 
- bool get loading; bool get audible; String? get mediaTitle; bool get muted; bool get hasVideo; bool get canGoBack; bool get canGoForward; bool get translated;
+ bool get loading; bool get audible; String? get mediaTitle; bool get muted; bool get hasVideo; bool get canGoBack; bool get canGoForward; bool get translated; bool get typed; bool get capturing;
 /// Create a copy of PageFacts
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +30,20 @@ $PageFactsCopyWith<PageFacts> get copyWith => _$PageFactsCopyWithImpl<PageFacts>
 @override
 bool operator ==(Object other) {
   final _this = this as PageFacts;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PageFacts&&(identical(other.loading, _this.loading) || other.loading == _this.loading)&&(identical(other.audible, _this.audible) || other.audible == _this.audible)&&(identical(other.mediaTitle, _this.mediaTitle) || other.mediaTitle == _this.mediaTitle)&&(identical(other.muted, _this.muted) || other.muted == _this.muted)&&(identical(other.hasVideo, _this.hasVideo) || other.hasVideo == _this.hasVideo)&&(identical(other.canGoBack, _this.canGoBack) || other.canGoBack == _this.canGoBack)&&(identical(other.canGoForward, _this.canGoForward) || other.canGoForward == _this.canGoForward)&&(identical(other.translated, _this.translated) || other.translated == _this.translated));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PageFacts&&(identical(other.loading, _this.loading) || other.loading == _this.loading)&&(identical(other.audible, _this.audible) || other.audible == _this.audible)&&(identical(other.mediaTitle, _this.mediaTitle) || other.mediaTitle == _this.mediaTitle)&&(identical(other.muted, _this.muted) || other.muted == _this.muted)&&(identical(other.hasVideo, _this.hasVideo) || other.hasVideo == _this.hasVideo)&&(identical(other.canGoBack, _this.canGoBack) || other.canGoBack == _this.canGoBack)&&(identical(other.canGoForward, _this.canGoForward) || other.canGoForward == _this.canGoForward)&&(identical(other.translated, _this.translated) || other.translated == _this.translated)&&(identical(other.typed, _this.typed) || other.typed == _this.typed)&&(identical(other.capturing, _this.capturing) || other.capturing == _this.capturing));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as PageFacts;
-  return Object.hash(runtimeType,_this.loading,_this.audible,_this.mediaTitle,_this.muted,_this.hasVideo,_this.canGoBack,_this.canGoForward,_this.translated);
+  return Object.hash(runtimeType,_this.loading,_this.audible,_this.mediaTitle,_this.muted,_this.hasVideo,_this.canGoBack,_this.canGoForward,_this.translated,_this.typed,_this.capturing);
 }
 
 @override
 String toString() {
   final _this = this as PageFacts;
-  return 'PageFacts(loading: ${_this.loading}, audible: ${_this.audible}, mediaTitle: ${_this.mediaTitle}, muted: ${_this.muted}, hasVideo: ${_this.hasVideo}, canGoBack: ${_this.canGoBack}, canGoForward: ${_this.canGoForward}, translated: ${_this.translated})';
+  return 'PageFacts(loading: ${_this.loading}, audible: ${_this.audible}, mediaTitle: ${_this.mediaTitle}, muted: ${_this.muted}, hasVideo: ${_this.hasVideo}, canGoBack: ${_this.canGoBack}, canGoForward: ${_this.canGoForward}, translated: ${_this.translated}, typed: ${_this.typed}, capturing: ${_this.capturing})';
 }
 
 
@@ -54,7 +54,7 @@ abstract mixin class $PageFactsCopyWith<$Res>  {
   factory $PageFactsCopyWith(PageFacts value, $Res Function(PageFacts) _then) = _$PageFactsCopyWithImpl;
 @useResult
 $Res call({
- bool loading, bool audible, String? mediaTitle, bool muted, bool hasVideo, bool canGoBack, bool canGoForward, bool translated
+ bool loading, bool audible, String? mediaTitle, bool muted, bool hasVideo, bool canGoBack, bool canGoForward, bool translated, bool typed, bool capturing
 });
 
 
@@ -71,7 +71,7 @@ class _$PageFactsCopyWithImpl<$Res>
 
 /// Create a copy of PageFacts
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? loading = null,Object? audible = null,Object? mediaTitle = freezed,Object? muted = null,Object? hasVideo = null,Object? canGoBack = null,Object? canGoForward = null,Object? translated = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? loading = null,Object? audible = null,Object? mediaTitle = freezed,Object? muted = null,Object? hasVideo = null,Object? canGoBack = null,Object? canGoForward = null,Object? translated = null,Object? typed = null,Object? capturing = null,}) {
   return _then(PageFacts(
 loading: null == loading ? _self.loading : loading // ignore: cast_nullable_to_non_nullable
 as bool,audible: null == audible ? _self.audible : audible // ignore: cast_nullable_to_non_nullable
@@ -81,6 +81,8 @@ as bool,hasVideo: null == hasVideo ? _self.hasVideo : hasVideo // ignore: cast_n
 as bool,canGoBack: null == canGoBack ? _self.canGoBack : canGoBack // ignore: cast_nullable_to_non_nullable
 as bool,canGoForward: null == canGoForward ? _self.canGoForward : canGoForward // ignore: cast_nullable_to_non_nullable
 as bool,translated: null == translated ? _self.translated : translated // ignore: cast_nullable_to_non_nullable
+as bool,typed: null == typed ? _self.typed : typed // ignore: cast_nullable_to_non_nullable
+as bool,capturing: null == capturing ? _self.capturing : capturing // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }
@@ -166,10 +168,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool loading,  bool audible,  String? mediaTitle,  bool muted,  bool hasVideo,  bool canGoBack,  bool canGoForward,  bool translated)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool loading,  bool audible,  String? mediaTitle,  bool muted,  bool hasVideo,  bool canGoBack,  bool canGoForward,  bool translated,  bool typed,  bool capturing)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _PageFacts() when $default != null:
-return $default(_that.loading,_that.audible,_that.mediaTitle,_that.muted,_that.hasVideo,_that.canGoBack,_that.canGoForward,_that.translated);case _:
+return $default(_that.loading,_that.audible,_that.mediaTitle,_that.muted,_that.hasVideo,_that.canGoBack,_that.canGoForward,_that.translated,_that.typed,_that.capturing);case _:
   return orElse();
 
 }
@@ -187,10 +189,10 @@ return $default(_that.loading,_that.audible,_that.mediaTitle,_that.muted,_that.h
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool loading,  bool audible,  String? mediaTitle,  bool muted,  bool hasVideo,  bool canGoBack,  bool canGoForward,  bool translated)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool loading,  bool audible,  String? mediaTitle,  bool muted,  bool hasVideo,  bool canGoBack,  bool canGoForward,  bool translated,  bool typed,  bool capturing)  $default,) {final _that = this;
 switch (_that) {
 case _PageFacts():
-return $default(_that.loading,_that.audible,_that.mediaTitle,_that.muted,_that.hasVideo,_that.canGoBack,_that.canGoForward,_that.translated);case _:
+return $default(_that.loading,_that.audible,_that.mediaTitle,_that.muted,_that.hasVideo,_that.canGoBack,_that.canGoForward,_that.translated,_that.typed,_that.capturing);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -207,10 +209,10 @@ return $default(_that.loading,_that.audible,_that.mediaTitle,_that.muted,_that.h
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool loading,  bool audible,  String? mediaTitle,  bool muted,  bool hasVideo,  bool canGoBack,  bool canGoForward,  bool translated)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool loading,  bool audible,  String? mediaTitle,  bool muted,  bool hasVideo,  bool canGoBack,  bool canGoForward,  bool translated,  bool typed,  bool capturing)?  $default,) {final _that = this;
 switch (_that) {
 case _PageFacts() when $default != null:
-return $default(_that.loading,_that.audible,_that.mediaTitle,_that.muted,_that.hasVideo,_that.canGoBack,_that.canGoForward,_that.translated);case _:
+return $default(_that.loading,_that.audible,_that.mediaTitle,_that.muted,_that.hasVideo,_that.canGoBack,_that.canGoForward,_that.translated,_that.typed,_that.capturing);case _:
   return null;
 
 }
@@ -222,7 +224,7 @@ return $default(_that.loading,_that.audible,_that.mediaTitle,_that.muted,_that.h
 @JsonSerializable()
 
 class _PageFacts implements PageFacts {
-  const _PageFacts({this.loading = false, this.audible = false, this.mediaTitle, this.muted = false, this.hasVideo = false, this.canGoBack = false, this.canGoForward = false, this.translated = false});
+  const _PageFacts({this.loading = false, this.audible = false, this.mediaTitle, this.muted = false, this.hasVideo = false, this.canGoBack = false, this.canGoForward = false, this.translated = false, this.typed = false, this.capturing = false});
   factory _PageFacts.fromJson(Map<String, dynamic> json) => _$PageFactsFromJson(json);
 
 @override@JsonKey() final  bool loading;
@@ -233,6 +235,8 @@ class _PageFacts implements PageFacts {
 @override@JsonKey() final  bool canGoBack;
 @override@JsonKey() final  bool canGoForward;
 @override@JsonKey() final  bool translated;
+@override@JsonKey() final  bool typed;
+@override@JsonKey() final  bool capturing;
 
 /// Create a copy of PageFacts
 /// with the given fields replaced by the non-null parameter values.
@@ -247,18 +251,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PageFacts&&(identical(other.loading, loading) || other.loading == loading)&&(identical(other.audible, audible) || other.audible == audible)&&(identical(other.mediaTitle, mediaTitle) || other.mediaTitle == mediaTitle)&&(identical(other.muted, muted) || other.muted == muted)&&(identical(other.hasVideo, hasVideo) || other.hasVideo == hasVideo)&&(identical(other.canGoBack, canGoBack) || other.canGoBack == canGoBack)&&(identical(other.canGoForward, canGoForward) || other.canGoForward == canGoForward)&&(identical(other.translated, translated) || other.translated == translated));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PageFacts&&(identical(other.loading, loading) || other.loading == loading)&&(identical(other.audible, audible) || other.audible == audible)&&(identical(other.mediaTitle, mediaTitle) || other.mediaTitle == mediaTitle)&&(identical(other.muted, muted) || other.muted == muted)&&(identical(other.hasVideo, hasVideo) || other.hasVideo == hasVideo)&&(identical(other.canGoBack, canGoBack) || other.canGoBack == canGoBack)&&(identical(other.canGoForward, canGoForward) || other.canGoForward == canGoForward)&&(identical(other.translated, translated) || other.translated == translated)&&(identical(other.typed, typed) || other.typed == typed)&&(identical(other.capturing, capturing) || other.capturing == capturing));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,loading,audible,mediaTitle,muted,hasVideo,canGoBack,canGoForward,translated);
+    return Object.hash(runtimeType,loading,audible,mediaTitle,muted,hasVideo,canGoBack,canGoForward,translated,typed,capturing);
 }
 
 @override
 String toString() {
-    return 'PageFacts(loading: $loading, audible: $audible, mediaTitle: $mediaTitle, muted: $muted, hasVideo: $hasVideo, canGoBack: $canGoBack, canGoForward: $canGoForward, translated: $translated)';
+    return 'PageFacts(loading: $loading, audible: $audible, mediaTitle: $mediaTitle, muted: $muted, hasVideo: $hasVideo, canGoBack: $canGoBack, canGoForward: $canGoForward, translated: $translated, typed: $typed, capturing: $capturing)';
 }
 
 
@@ -269,7 +273,7 @@ abstract mixin class _$PageFactsCopyWith<$Res> implements $PageFactsCopyWith<$Re
   factory _$PageFactsCopyWith(_PageFacts value, $Res Function(_PageFacts) _then) = __$PageFactsCopyWithImpl;
 @override @useResult
 $Res call({
- bool loading, bool audible, String? mediaTitle, bool muted, bool hasVideo, bool canGoBack, bool canGoForward, bool translated
+ bool loading, bool audible, String? mediaTitle, bool muted, bool hasVideo, bool canGoBack, bool canGoForward, bool translated, bool typed, bool capturing
 });
 
 
@@ -286,7 +290,7 @@ class __$PageFactsCopyWithImpl<$Res>
 
 /// Create a copy of PageFacts
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? loading = null,Object? audible = null,Object? mediaTitle = freezed,Object? muted = null,Object? hasVideo = null,Object? canGoBack = null,Object? canGoForward = null,Object? translated = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? loading = null,Object? audible = null,Object? mediaTitle = freezed,Object? muted = null,Object? hasVideo = null,Object? canGoBack = null,Object? canGoForward = null,Object? translated = null,Object? typed = null,Object? capturing = null,}) {
   return _then(_PageFacts(
 loading: null == loading ? _self.loading : loading // ignore: cast_nullable_to_non_nullable
 as bool,audible: null == audible ? _self.audible : audible // ignore: cast_nullable_to_non_nullable
@@ -296,6 +300,8 @@ as bool,hasVideo: null == hasVideo ? _self.hasVideo : hasVideo // ignore: cast_n
 as bool,canGoBack: null == canGoBack ? _self.canGoBack : canGoBack // ignore: cast_nullable_to_non_nullable
 as bool,canGoForward: null == canGoForward ? _self.canGoForward : canGoForward // ignore: cast_nullable_to_non_nullable
 as bool,translated: null == translated ? _self.translated : translated // ignore: cast_nullable_to_non_nullable
+as bool,typed: null == typed ? _self.typed : typed // ignore: cast_nullable_to_non_nullable
+as bool,capturing: null == capturing ? _self.capturing : capturing // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }

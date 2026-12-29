@@ -25,6 +25,7 @@ class Pages(
     private val events: () -> PageEvents?,
     private val shownChanged: (PageState?) -> Unit,
     private val media: MediaNotice,
+    private val kept: Kept,
     pickFiles: (Array<String>, Boolean, (List<android.net.Uri>) -> Unit) -> Unit,
     requestAndroid: (Array<String>, (Boolean) -> Unit) -> Unit,
 ) {
@@ -111,6 +112,10 @@ class Pages(
                     sender: WebExtension.MessageSender,
                 ): GeckoResult<Any>? {
                     val json = message as? JSONObject ?: return null
+                    if (json.has("typed")) {
+                        update(id) { it.copy(typed = json.optBoolean("typed")) }
+                        return null
+                    }
                     val found = json.optJSONArray("icons")
                     val icons = List(found?.length() ?: 0) { found?.optString(it).orEmpty() }.filter { it.isNotEmpty() }
                     val page = json.optString("page")
@@ -163,7 +168,9 @@ class Pages(
             if (spec.id !in sessions) {
                 locations[spec.id] = spec.url
                 privates[spec.id] = spec.private
-                open(spec.id).loadUri(spec.url)
+                val before = if (spec.private) null else kept.of(spec.id, spec.url)
+                val session = open(spec.id)
+                if (before == null) session.loadUri(spec.url) else session.restoreState(before)
             }
         }
         if (shown != this.shown || view.session !== shown?.let { sessions[it] }) display(shown)
@@ -177,6 +184,9 @@ class Pages(
     ) {
         sessions[id]?.loadUri(url)
     }
+
+    /** What the engine knows of the pages by now, which it otherwise tells every few seconds. */
+    fun tell() = sessions.forEach { (id, session) -> if (privates[id] != true) session.flushSessionState() }
 
     fun recreate(id: String) {
         val url = locations[id] ?: return
@@ -306,6 +316,8 @@ class Pages(
                 audible = false,
                 desktop = false,
                 secure = true,
+                typed = false,
+                capturing = false,
             )
         return session
     }
@@ -450,6 +462,13 @@ class Pages(
             }
         session.progressDelegate =
             object : GeckoSession.ProgressDelegate {
+                override fun onSessionStateChange(
+                    session: GeckoSession,
+                    state: GeckoSession.SessionState,
+                ) {
+                    if (privates[id] != true) kept.keep(id, state)
+                }
+
                 override fun onSecurityChange(
                     session: GeckoSession,
                     securityInfo: GeckoSession.ProgressDelegate.SecurityInformation,
@@ -471,6 +490,13 @@ class Pages(
                         report { visited(url, titles[id].orEmpty()) }
                     }
                 }
+            }
+        session.mediaDelegate =
+            object : GeckoSession.MediaDelegate {
+                override fun onRecordingStatusChanged(
+                    session: GeckoSession,
+                    devices: Array<out GeckoSession.MediaDelegate.RecordingDevice>,
+                ) = update(id) { it.copy(capturing = devices.isNotEmpty()) }
             }
         session.mediaSessionDelegate =
             object : MediaSession.Delegate {

@@ -88,9 +88,10 @@ final notice = Store<Notice>.derive((s) {
 });
 
 class CarefulInstaller extends Installer {
-  const CarefulInstaller(this._free);
+  const CarefulInstaller(this._free, this._freeSilently);
 
   final Future<bool> Function(CarefulInstaller) _free;
+  final Future<bool> Function() _freeSilently;
 
   @override
   Future<Duration?> idle() async =>
@@ -99,6 +100,10 @@ class CarefulInstaller extends Installer {
   @override
   Future<bool> install(Uint8List document, File file) async =>
       await _free(this) && await super.install(document, file);
+
+  @override
+  Future<bool> installSilently(Uint8List document, File file) async =>
+      await _freeSilently() && await super.installSilently(document, file);
 }
 
 class Updating {
@@ -120,8 +125,25 @@ class Updating {
   static bool _unattended(Standing now) =>
       now.free && (_eagerly || !now.watched);
 
-  static Set<StoreOverride> overrides(Conditions now) => {
+  static Set<StoreOverride> asked(Conditions now) => {
     conditions.overrideWith(Store.accum((_) => now)),
+    ..._overrides,
+  };
+
+  static Set<StoreOverride> known(
+    Store<Standing> now, {
+    required Future<bool> Function() allowed,
+  }) => {
+    standing.overrideWith(now),
+    conditions.overrideWith(
+      Store.accum(
+        (ctx) => (standing: () async => ctx.read(standing), allowed: allowed),
+      ),
+    ),
+    ..._overrides,
+  };
+
+  static Set<StoreOverride> get _overrides => {
     updateFeed.overrideWith(
       Store.accum(
         (_) => Feed(
@@ -144,7 +166,7 @@ class Updating {
           }
           standingWorsened(ctx, now);
           return false;
-        }),
+        }, () async => _unattended(await ctx.read(conditions).standing())),
       ),
     ),
   };

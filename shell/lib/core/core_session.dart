@@ -3,25 +3,19 @@ import "dart:io";
 
 import "package:caffeine/caffeine.dart";
 import "package:shell/core/core_port.dart";
-import "package:shell/update/model/standing.dart";
 import "package:shell/update/store/updater.dart";
-import "package:shell/update/store/updating.dart";
 import "package:sickle_core/sickle_core.dart" as core;
 
 class CoreSession implements CorePort {
   CoreSession(
     core.Engine engine, {
     required bool phone,
-    required Future<Standing> Function(core.State state) standing,
-    Future<bool> Function()? installsAllowed,
+    required Set<StoreOverride> updates,
   }) {
     scope = Scope(
       overrides: {
         core.engine.overrideWith(Store<core.Engine>.accum((_) => engine)),
-        ...Updating.overrides((
-          standing: () => standing(state),
-          allowed: installsAllowed ?? () async => true,
-        )),
+        ...updates,
       },
     );
     updater = Updater(scope);

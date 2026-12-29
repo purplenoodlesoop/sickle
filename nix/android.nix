@@ -131,12 +131,25 @@ in
       fi
       nohup "${emulatorSdk}/emulator/emulator" -avd sickle -no-window -no-audio -no-boot-anim \
         -gpu swiftshader_indirect > ${state}/emulator.log 2>&1 &
-      adb wait-for-device
-      until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do
+      adb -e wait-for-device
+      until [ "$(adb -e shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do
         sleep 2
       done
       printf '%s\n' 'the emulator is up' >&2
     '';
+  };
+
+  android-update-test = task {
+    about = "In the emulator given, as adb devices names it, let a copy of Sickle with keys of its own update itself with nobody touching it";
+    tools = [
+      inputs.molt.packages.${pkgs.stdenv.hostPlatform.system}.molt
+      inputs.molt.packages.${pkgs.stdenv.hostPlatform.system}.molt-push
+      pkgs.android-tools
+      pkgs.apksigner
+      pkgs.darkhttpd
+      pkgs.jdk17
+    ];
+    run = "exec bash ${./android-update-test.sh} \"$@\"";
   };
 
   android-run = task {

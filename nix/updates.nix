@@ -13,6 +13,10 @@ rec {
   key = given "SICKLE_UPDATE_KEY" "1ede863312ea6a8f957e45827725ea685b58f4fbe0089a6d476bf558b311d0e9";
   signer = given "SICKLE_SIGNER" "c58eaa123c379870afc96ea42d5eb5284739ff16f29c56dfb9734632893d9776";
 
+  # What Android knows the app by, and a number instead of the one that a build has by itself.
+  app = given "SICKLE_ID" "app.sickle";
+  build = given "SICKLE_BUILD" "";
+
   molt = pkgs.runCommandLocal "molt-package" { } ''
     mkdir "$out"
     cd ${inputs.molt}

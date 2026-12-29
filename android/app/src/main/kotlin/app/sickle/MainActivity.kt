@@ -37,6 +37,7 @@ import org.mozilla.geckoview.StorageController
 import org.purplenoodlesoop.molt.MoltPlugin
 import java.io.File
 import kotlin.coroutines.resume
+import kotlin.properties.Delegates
 
 class MainActivity :
     FragmentActivity(),
@@ -51,6 +52,7 @@ class MainActivity :
     private var peekView: GeckoView? = null
     private var peekSession: GeckoSession? = null
     private lateinit var media: MediaNotice
+    private lateinit var kept: Kept
     private var launch: Launch? = null
 
     private val back =
@@ -91,7 +93,8 @@ class MainActivity :
 
         val runtime = GeckoRuntime.getDefault(this)
         media = MediaNotice(this)
-        pages = Pages(runtime, page, lifecycleScope, { events }, {}, media, ::pickFiles, ::requestAndroid)
+        kept = Kept(File(filesDir, "pages"))
+        pages = Pages(runtime, page, lifecycleScope, { events }, {}, media, kept, ::pickFiles, ::requestAndroid)
         blocker = Blocker(runtime)
         pages.onFullScreen = ::fullScreen
         pages.onOrientation = { landscape ->
@@ -162,7 +165,18 @@ class MainActivity :
         }
     }
 
-    private var filesPicked: ((List<Uri>) -> Unit)? = null
+    /** A screen that Sickle opened itself, and that an update would take the answer from. */
+    private fun <T> answerOf() =
+        Delegates.observable<T?>(null) { _, before, now ->
+            if ((before == null) != (now == null)) tellElsewhere()
+        }
+
+    private fun tellElsewhere() {
+        val waits = listOf(filesPicked, androidAnswered, settingsLeft, codeScanned).any { it != null }
+        lifecycleScope.launch { runCatching { events?.elsewhere(waits) } }
+    }
+
+    private var filesPicked: ((List<Uri>) -> Unit)? by answerOf()
 
     private val pickOne =
         registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -176,7 +190,7 @@ class MainActivity :
             filesPicked = null
         }
 
-    private var androidAnswered: ((Boolean) -> Unit)? = null
+    private var androidAnswered: ((Boolean) -> Unit)? by answerOf()
 
     private val askAndroid =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { answers ->
@@ -184,7 +198,7 @@ class MainActivity :
             androidAnswered = null
         }
 
-    private var settingsLeft: (() -> Unit)? = null
+    private var settingsLeft: (() -> Unit)? by answerOf()
 
     private val installSettings =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
@@ -252,6 +266,7 @@ class MainActivity :
     override fun blocking(on: Boolean) = blocker.enable(on)
 
     override fun clearData(host: String?) {
+        kept.clear()
         val storage = GeckoRuntime.getDefault(this).storageController
         if (host == null) {
             storage.clearData(StorageController.ClearFlags.ALL)
@@ -280,8 +295,14 @@ class MainActivity :
         return packageManager.canRequestPackageInstalls()
     }
 
+    private var codeScanned: ((String?) -> Unit)? by answerOf()
+
     override suspend fun scanCode(): String? =
         suspendCancellableCoroutine { going ->
+            codeScanned = { code ->
+                codeScanned = null
+                if (going.isActive) going.resume(code)
+            }
             GmsBarcodeScanning
                 .getClient(
                     this,
@@ -290,9 +311,9 @@ class MainActivity :
                         .setBarcodeFormats(Barcode.FORMAT_QR_CODE)
                         .build(),
                 ).startScan()
-                .addOnSuccessListener { code -> if (going.isActive) going.resume(code.rawValue) }
-                .addOnCanceledListener { if (going.isActive) going.resume(null) }
-                .addOnFailureListener { if (going.isActive) going.resume(null) }
+                .addOnSuccessListener { code -> codeScanned?.invoke(code.rawValue) }
+                .addOnCanceledListener { codeScanned?.invoke(null) }
+                .addOnFailureListener { codeScanned?.invoke(null) }
         }
 
     override fun cover(full: Boolean) {
@@ -423,6 +444,11 @@ class MainActivity :
         }
     }
 
+    override fun onStop() {
+        pages.tell()
+        super.onStop()
+    }
+
     override fun onDestroy() {
         media.release()
         super.onDestroy()
@@ -434,6 +460,8 @@ class MainActivity :
         pages: List<PageSpec>,
         shown: String?,
     ) = this.pages.show(pages, shown)
+
+    override fun keepOnly(tabs: List<String>) = kept.keepOnly(tabs.toSet())
 
     override fun navigate(
         tab: String,

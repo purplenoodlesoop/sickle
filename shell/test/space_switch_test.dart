@@ -11,7 +11,6 @@ import "package:shell/core/core_port.dart";
 import "package:shell/core/core_session.dart";
 import "package:shell/core/view_feed.dart";
 import "package:shell/sidebar/widget/sidebar_shell.dart";
-import "package:shell/update/model/standing.dart";
 import "package:sickle_core/sickle_core.dart" as core;
 
 class _Themed extends StatelessWidget {
@@ -31,7 +30,7 @@ void main() {
       final session = CoreSession(
         const core.NoEngine(),
         phone: false,
-        standing: (_) async => const Standing(),
+        updates: const {},
       )..start();
       late final Scope scope;
       final actions = CoreActions(

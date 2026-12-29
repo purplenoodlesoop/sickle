@@ -42,7 +42,10 @@ class CoreRuntime implements CoreEvents {
     : session = CoreSession(
         SwiftEngine(host),
         phone: false,
-        standing: (_) => host.standing().then((now) => now.model),
+        updates: Updating.asked((
+          standing: () => host.standing().then((now) => now.model),
+          allowed: () async => true,
+        )),
       );
 
   final CoreHost host;

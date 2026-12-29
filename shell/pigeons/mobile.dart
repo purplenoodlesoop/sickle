@@ -32,6 +32,8 @@ class PageState {
     required this.audible,
     required this.desktop,
     required this.secure,
+    required this.typed,
+    required this.capturing,
     this.mediaTitle,
   });
 
@@ -42,6 +44,12 @@ class PageState {
   bool audible;
   bool desktop;
   bool secure;
+
+  /// Something was typed on it that is not sent.
+  bool typed;
+
+  /// It uses the camera or the microphone.
+  bool capturing;
   String? mediaTitle;
 }
 
@@ -126,6 +134,9 @@ abstract class PageHost {
   String profileDirectory();
 
   void show(List<PageSpec> pages, String? shown);
+
+  /// Of the pages of all other tabs nothing is kept.
+  void keepOnly(List<String> tabs);
 
   void navigate(String tab, String url);
 
@@ -212,6 +223,9 @@ abstract class PageEvents {
   void pressed(String tab, String? link, String? image, String? title);
 
   void snapshot(String tab, String path);
+
+  /// Whether Sickle waits for what the person does in a screen of another app that it opened itself.
+  void elsewhere(bool waits);
 
   void painted(String tab);
 

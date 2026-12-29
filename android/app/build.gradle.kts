@@ -6,7 +6,7 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-// Where Nix says who signs the updates and the releases (nix/updates.nix).
+// Where Nix says who signs the updates and the releases, and what a test calls itself (nix/updates.nix).
 val updates =
     Properties().apply {
         rootProject.file("updates.properties").takeIf { it.exists() }?.inputStream()?.use(::load)
@@ -23,10 +23,10 @@ android {
     }
 
     defaultConfig {
-        applicationId = "app.sickle"
+        applicationId = updates.getProperty("app", "app.sickle")
         minSdk = 29
         targetSdk = flutter.targetSdkVersion
-        versionCode = flutter.versionCode
+        versionCode = updates.getProperty("build")?.toIntOrNull() ?: flutter.versionCode
         versionName = flutter.versionName
         manifestPlaceholders["updateKey"] = updates.getProperty("key", "")
         manifestPlaceholders["releaseSigner"] = updates.getProperty("signer", "")
