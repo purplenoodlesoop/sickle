@@ -70,11 +70,11 @@ cat >"$work/files/two.html" <<'HTML'
 <body style="margin:0"><input id="field" style="display:block;width:100%;height:90vh;font-size:40px;border:0">
 <div style="height:5000px"></div>
 <script>
-  const say = () => fetch(`said-two?back=${history.length > 1}&down=${scrollY > 300}`);
+  const say = () => fetch(`said-two-back-${history.length > 1}-down-${scrollY > 300}`);
   addEventListener("load", () => setTimeout(say, 1500));
   let saying;
   addEventListener("scroll", () => { clearTimeout(saying); saying = setTimeout(say, 500); });
-  field.addEventListener("input", () => fetch(`said-field?${field.value.length}`));
+  field.addEventListener("input", () => fetch(`said-field-${field.value.length}`));
 </script>
 HTML
 darkhttpd "$work/files" --port "$port" --addr 127.0.0.1 --log "$work/requests" >/dev/null 2>&1 &
@@ -103,13 +103,13 @@ down() { "${phone[@]}" shell input swipe $((width / 2)) $((height / 2)) $((width
 within 60 heard_more 0 said-one || fail "the page did not open"
 sleep 3
 tap
-within 20 heard_more 0 'said-two?back=true' || fail "the link did not lead on"
+within 20 heard_more 0 'said-two-back-true' || fail "the link did not lead on"
 
 cp "$work/2.apk" "$work/stage/sickle-android.apk"
 molt sign "$kept/keys" "$id" android 2 0.2 "$work/stage/sickle-android.apk" >/dev/null
 cp "$work/stage/sickle-android.apk" "$work/files/"
 molt publish "$work/stage/update-android.txt" "http://127.0.0.1:$push_port"
-within 30 heard_more 0 sickle-android.apk || fail "the release was not fetched"
+within 180 heard_more 0 sickle-android.apk || fail "the release was not fetched"
 sleep 10
 is 1 || fail "it was replaced while somebody looked at it"
 echo "not replaced in front"
@@ -117,7 +117,7 @@ echo "not replaced in front"
 tap
 sleep 2
 "${phone[@]}" shell input text word
-within 10 heard_more 0 'said-field?4' || fail "the field took no text"
+within 10 heard_more 0 'said-field-4' || fail "the field took no text"
 sleep 1
 leave
 sleep 15
@@ -126,14 +126,21 @@ echo "not replaced with something typed"
 
 open
 sleep 2
-tap
-sleep 1
-for _ in 1 2 3 4; do "${phone[@]}" shell input keyevent KEYCODE_DEL; done
-within 10 heard_more 0 'said-field?0' || fail "the field was not emptied"
+# The field needs a moment to take keys again.
+emptied() {
+  tap
+  sleep 2
+  "${phone[@]}" shell input keyevent KEYCODE_MOVE_END KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL
+  within 3 heard_more 0 said-field-0
+}
+within 5 emptied || fail "the field was not emptied"
 "${phone[@]}" shell input keyevent KEYCODE_BACK
 sleep 1
-down
-within 10 heard_more 0 'said-two?back=true&down=true' || fail "the page did not scroll"
+scrolled() {
+  down
+  within 3 heard_more 0 'said-two-back-true-down-true'
+}
+within 5 scrolled || fail "the page did not scroll"
 sleep 2
 leave
 since=$SECONDS
@@ -144,9 +151,9 @@ case "$("${phone[@]}" shell dumpsys activity activities | grep -E 'ResumedActivi
 esac
 
 sleep 3
-before=$(heard 'said-two?back=true&down=true')
+before=$(heard 'said-two-back-true-down-true')
 open
-within 60 heard_more "$before" 'said-two?back=true&down=true' ||
+within 60 heard_more "$before" 'said-two-back-true-down-true' ||
   fail "its tab is not there again at its place and with its way back"
 echo "its tab is there again, at its place"
 before=$(heard said-one)

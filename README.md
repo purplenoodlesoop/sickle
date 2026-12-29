@@ -81,7 +81,7 @@ nix run .#android-release   # dist/sickle-android.apk, signed with the key andro
 nix run .#publish-update    # both into the release of their version on GitHub, signed; then it tells every open Sickle
 ```
 
-The version is in `macos/project.yml` and `shell/pubspec.yaml`. [molt](https://github.com/purplenoodlesoop/molt) signs the updates with two keys, Ed25519 and ML-DSA-65, from `MOLT_KEYS`, by default `~/.config/molt/keys`. With a folder, `publish-update` shows there what it would publish, and running it again does no harm. An open Sickle hears of the release at once, over a connection to molt's push service. `nix run .#update-test` lets a copy with keys of its own update itself from this Mac, and `nix run .#android-update-test -- emulator-5554` one in an emulator.
+The version is in `macos/project.yml` and `shell/pubspec.yaml`. [molt](https://github.com/purplenoodlesoop/molt) signs the updates with two keys, Ed25519 and ML-DSA-65, from `MOLT_KEYS`, by default `~/.config/molt/keys`. With a folder, `publish-update` shows there what it would publish, and running it again does no harm. An open Sickle hears of the release at once, over a connection to molt's push service. `nix run .#update-test` lets a copy with keys of its own update itself from this Mac, and `nix run .#android-update-test -- emulator-5560` one in an emulator.
 
 A fork names its own push service, address, keys and certificate in `nix/updates.nix`, and the keys once more in `macos/project.yml`.
 

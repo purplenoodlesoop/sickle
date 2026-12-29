@@ -28,6 +28,9 @@ let
     }).androidsdk
   }/libexec/android-sdk";
 
+  # A port of its own, since others may have emulators here too.
+  port = "5560";
+
   state = ''"''${XDG_CACHE_HOME:-$HOME/.cache}/sickle/android"'';
   keystore = ''"''${XDG_CONFIG_HOME:-$HOME/.config}/sickle/android-release.p12"'';
   keychainItem = "Sickle Android release key";
@@ -125,14 +128,14 @@ in
           printf 'no\n' | "$avdmanager" create avd --force --name sickle --package "$image" >&2
         fi
       fi
-      if adb devices | grep -q '^emulator-'; then
+      if adb devices | grep -q '^emulator-${port}'; then
         printf '%s\n' 'the emulator is already running' >&2
         exit 0
       fi
-      nohup "${emulatorSdk}/emulator/emulator" -avd sickle -no-window -no-audio -no-boot-anim \
+      nohup "${emulatorSdk}/emulator/emulator" -avd sickle -port ${port} -no-window -no-audio -no-boot-anim \
         -gpu swiftshader_indirect > ${state}/emulator.log 2>&1 &
-      adb -e wait-for-device
-      until [ "$(adb -e shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do
+      adb -s emulator-${port} wait-for-device
+      until [ "$(adb -s emulator-${port} shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do
         sleep 2
       done
       printf '%s\n' 'the emulator is up' >&2
