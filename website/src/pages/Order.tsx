@@ -1,6 +1,7 @@
 import type { ComponentChildren } from "preact";
 import { pathOfTab } from "../open/state.ts";
 import { spaces, tabOf } from "../open/tabs.ts";
+import { repository } from "../pages.ts";
 import { useBrowser } from "../shell/browser.tsx";
 import { Icon, type IconName } from "../shell/Icon.tsx";
 import { Next } from "./Next.tsx";
@@ -70,11 +71,21 @@ const Hero = () => {
         <h1>Everything you have open, in its place</h1>
         <p>
           Sickle is a browser with a sidebar that sorts your pages: the few you always need, those a
-          project needs, and whatever today brings. This page works the same way. Try it.
+          project needs, and whatever today brings.
         </p>
         <div class={css.act}>
+          <a class={css.button} href="/get">
+            <Icon name="down" size={20} />
+            Get Sickle
+          </a>
+          <a class={css.quietButton} href={repository}>
+            <Icon name="code" size={20} />
+            The source on GitHub
+          </a>
+        </div>
+        <p>This page works the way Sickle does. Try it.</p>
+        <div class={css.act}>
           <Try
-            isMain
             onUse={() => {
               dispatch({ kind: "peek", path: moon });
             }}

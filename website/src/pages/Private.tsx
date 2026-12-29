@@ -12,6 +12,11 @@ const calls = [
     to: "Chrome Web Store",
     when: "You install an extension from there, and once a day for its updates",
   },
+  {
+    to: "Sickle’s update service",
+    when: "While it’s open, over one connection that tells when there’s a newer Sickle",
+  },
+  { to: "GitHub", when: "To download that newer Sickle" },
   { to: "Your own server", when: "You’ve linked your devices. Otherwise never" },
 ] as const;
 

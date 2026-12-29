@@ -13,7 +13,14 @@ A browser that keeps your pages in order: Arc's way of organising them, on the e
 - **Private.** No account and no telemetry. Ads and trackers are blocked from the first launch.
 - **On the Mac and on Android**, in sync through a server of your own, which only ever sees sealed changes.
 
-It runs on Macs with Apple silicon and macOS 26 or later, and on Android 10 or later, where Split View, Little windows and extensions of your own are missing so far. It's young. There is no download yet, passkeys don't work, and it brings nothing over from another browser.
+It runs on Macs with Apple silicon and macOS 26 or later, and on Android 10 or later, where Split View, Little windows and extensions of your own are missing so far. It's young. Passkeys don't work, and it brings nothing over from another browser.
+
+## Get it
+
+- **[For the Mac](https://github.com/purplenoodlesoop/sickle/releases/latest/download/sickle-macos.zip)**: open the archive and drag Sickle into Applications.
+- **[For Android](https://github.com/purplenoodlesoop/sickle/releases/latest/download/sickle-android.apk)**: open the file on the phone.
+
+It updates itself from then on. A line at the bottom of the sidebar says when there is a newer one, and a click installs it. A Mac that nobody is at does it alone, unless that would lose something.
 
 ## Build it
 
@@ -25,7 +32,7 @@ nix run .#android-run    # the Android app, onto the phone that is plugged in
 nix flake show           # everything else
 ```
 
-The Android app is built on x86-64 Linux: on another machine, Nix needs such a one as a [remote builder](https://nix.dev/manual/nix/latest/advanced-topics/distributed-builds). The Mac app is signed with a Developer ID when your keychain has one for the team in `macos/project.yml`, and otherwise for your own Mac alone.
+The Android app is built on x86-64 Linux: on another machine, Nix needs such a one as a [remote builder](https://nix.dev/manual/nix/latest/advanced-topics/distributed-builds). The Mac app is signed with a Developer ID when your keychain has one for the team in `macos/project.yml`, and otherwise for your own Mac alone. An app you built that way has no updates, and neither has an APK of `android-run`.
 
 ## Run the sync server
 
@@ -63,6 +70,20 @@ Then type its address under Settings, Sync, on the first device, and link the ot
 ## Working on it
 
 `nix fmt` formats, `nix flake check` runs every check, and `nix run .#swift-test` the tests in Swift. `nix run .#generate` writes all generated code, and `nix run .#deps` the lock files. The Dart checks are quicker in the working tree, with `nix run .#dart-check`.
+
+## Releasing it
+
+The Mac app is made on a Mac and the APK on Linux, both from one commit whose time is their build number. The keys that sign them are on the releaser's Mac and never in the CI.
+
+```sh
+nix run .#macos-release     # dist/sickle-macos.zip, signed with the Developer ID and notarized by Apple
+nix run .#android-release   # dist/sickle-android.apk, signed with the key android-key made
+nix run .#publish-update    # both into the release of their version on GitHub, signed; then it tells every open Sickle
+```
+
+The version is in `macos/project.yml` and `shell/pubspec.yaml`. [molt](https://github.com/purplenoodlesoop/molt) signs the updates with two keys, Ed25519 and ML-DSA-65, from `MOLT_KEYS`, by default `~/.config/molt/keys`. With a folder, `publish-update` shows there what it would publish, and running it again does no harm. An open Sickle hears of the release at once, over a connection to molt's push service. `nix run .#update-test` lets a copy with keys of its own update itself from this Mac.
+
+A fork names its own push service, address, keys and certificate in `nix/updates.nix`, and the keys once more in `macos/project.yml`.
 
 ## Licence
 

@@ -17,6 +17,7 @@ const shapes = {
     </g>
   ),
   down: <path d="M8 2.5v7.3M4.8 7 8 10.2 11.2 7M3 13.3h10" />,
+  code: <path d="M5.4 4.4 1.900 8l3.500 3.600M10.600 4.400 14.100 8l-3.500 3.600" />,
   page: <path d="M4 2.5h5.2L12 5.3v8.2H4v-11ZM6.2 8h3.6M6.2 10.6h3.6" />,
   folder: <path d="M2.3 4.2h4l1.3 1.6h6.1v6.7H2.3V4.2Z" />,
   chevron: <path d="m6 4 4 4-4 4" />,

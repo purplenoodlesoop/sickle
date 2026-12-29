@@ -49,7 +49,7 @@ export const heroText = style({ position: "relative", zIndex: 1 });
 globalStyle(`${heroText} h1`, { maxWidth: "9.5em", fontSize: "clamp(44px, 7.4cqw, 104px)" });
 
 globalStyle(`${heroText} > p`, {
-  margin: "0 0 26px",
+  margin: "0 0 22px",
   maxWidth: "29em",
   fontSize: "clamp(17px, 1.7cqw, 21px)",
   lineHeight: 1.45,
@@ -58,9 +58,12 @@ globalStyle(`${heroText} > p`, {
 
 export const act = style({ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "12px" });
 
+globalStyle(`${act} + p`, { marginTop: "38px" });
+
 export const button = style({
   display: "inline-flex",
   alignItems: "center",
+  gap: "9px",
   minHeight: "50px",
   padding: "0 24px",
   borderRadius: "14px",
@@ -77,6 +80,7 @@ export const button = style({
 export const quietButton = style({
   display: "inline-flex",
   alignItems: "center",
+  gap: "9px",
   minHeight: "50px",
   padding: "0 18px",
   borderRadius: "14px",
