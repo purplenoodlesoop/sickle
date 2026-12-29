@@ -6,45 +6,81 @@ import "package:grpc/grpc.dart";
 import "package:sickle_core/gen/sickle/sync/v1/sync.pbgrpc.dart" as wire;
 import "package:sickle_core/src/sync/link.dart";
 
-final class Remote implements LinkRelay {
-  Remote._(this.server, this._channel, {this.group, this.device})
-    : _client = wire.SyncClient(_channel);
+typedef Dial = ClientChannel Function(Uri server);
 
-  factory Remote(Uri server, {String? group, String? device}) => Remote._(
+final class Remote implements LinkRelay {
+  Remote._(
+    this.server,
+    this._dial,
+    this._channel, {
+    required this.patience,
+    this.group,
+    this.device,
+  }) : _client = wire.SyncClient(_channel);
+
+  factory Remote(
+    Uri server, {
+    String? group,
+    String? device,
+    Dial dial = dialled,
+    Duration patience = usual,
+  }) => Remote._(
     server,
-    ClientChannel(
-      server.host,
-      port: server.hasPort ? server.port : (server.scheme == "http" ? 80 : 443),
-      options: ChannelOptions(
-        credentials: server.scheme == "http"
-            ? const ChannelCredentials.insecure()
-            : const ChannelCredentials.secure(),
-        keepAlive: const ClientKeepAliveOptions(
-          pingInterval: Duration(seconds: 30),
-        ),
-      ),
-    ),
+    dial,
+    dial(server),
+    patience: patience,
     group: group,
     device: device,
   );
 
+  static ClientChannel dialled(Uri server) => ClientChannel(
+    server.host,
+    port: server.hasPort ? server.port : (server.scheme == "http" ? 80 : 443),
+    options: ChannelOptions(
+      credentials: server.scheme == "http"
+          ? const ChannelCredentials.insecure()
+          : const ChannelCredentials.secure(),
+      keepAlive: const ClientKeepAliveOptions(
+        pingInterval: Duration(seconds: 30),
+      ),
+    ),
+  );
+
+  /// How long an answer may take.
+  static const usual = Duration(seconds: 20);
+
   final Uri server;
   final String? group;
   final String? device;
+  final Dial _dial;
   final ClientChannel _channel;
+  final Duration patience;
   final wire.SyncClient _client;
 
-  static const _deadline = Duration(seconds: 20);
+  Remote withGroup(String group) => Remote._(
+    server,
+    _dial,
+    _channel,
+    patience: patience,
+    group: group,
+    device: device,
+  );
 
-  Remote withGroup(String group) =>
-      Remote._(server, _channel, group: group, device: device);
+  /// The same over a connection of its own.
+  Remote get anew => Remote(
+    server,
+    group: group,
+    device: device,
+    dial: _dial,
+    patience: patience,
+  );
 
   CallOptions _options({bool long = false}) => CallOptions(
     metadata: {
       if (group case final group?) "authorization": "Bearer $group",
       "sickle-device": ?device,
     },
-    timeout: long ? null : _deadline,
+    timeout: long ? null : patience,
   );
 
   Future<void> join(String id, List<int> publicKey, List<int> sealedName) =>
@@ -108,12 +144,16 @@ final class Remote implements LinkRelay {
     options: _options(),
   );
 
-  Stream<wire.WatchResponse> watch(int after) => _client
+  /// It ends with the error that [until] comes with.
+  Stream<wire.WatchResponse> watch(
+    int after, {
+    required Future<Object> until,
+  }) => _client
       .watch(
         wire.WatchRequest(after: Int64(after)),
         options: _options(long: true),
       )
-      .flowing;
+      .flowingUntil(until);
 
   Future<void> compact(int seq, List<int> sealed) => _client.compact(
     wire.CompactRequest(
@@ -198,7 +238,8 @@ final class Remote implements LinkRelay {
     }
   }
 
-  Future<void> close() => _channel.shutdown();
+  /// At once, whatever is still going on over it.
+  Future<void> close() => _channel.terminate();
 }
 
 extension Flowing<T> on Stream<T> {
@@ -206,7 +247,10 @@ extension Flowing<T> on Stream<T> {
   /// listener is busy with one. A gRPC stream that waits for its listener fills
   /// the window of the whole connection, and then the listener gets no answer
   /// to its own calls over it.
-  Stream<T> get flowing {
+  Stream<T> get flowing => flowingUntil(Completer<Object>().future);
+
+  /// The same, which ends with the error that [broken] comes with.
+  Stream<T> flowingUntil(Future<Object> broken) {
     final events = StreamController<T>();
     late final StreamSubscription<T> source;
     events
@@ -215,6 +259,15 @@ extension Flowing<T> on Stream<T> {
           events.add,
           onError: events.addError,
           onDone: events.close,
+        );
+        unawaited(
+          broken.then((error) {
+            if (!events.isClosed) {
+              events.addError(error);
+              unawaited(source.cancel());
+              unawaited(events.close());
+            }
+          }),
         );
       }
       ..onCancel = () => source.cancel();

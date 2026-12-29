@@ -216,8 +216,8 @@ return $default(_that.id,_that.key,_that.base,_that.value);case _:
 /// @nodoc
 @JsonSerializable()
 
-class _Change implements Change {
-  const _Change({required this.id, required this.key, required this.base, this.value});
+class _Change extends Change {
+  const _Change({required this.id, required this.key, required this.base, this.value}): super._();
   factory _Change.fromJson(Map<String, dynamic> json) => _$ChangeFromJson(json);
 
 @override final  String id;

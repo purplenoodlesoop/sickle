@@ -21,10 +21,17 @@ import "package:sickle_core/src/sync/remote.dart";
 import "package:sickle_core/src/sync/seal.dart";
 
 final class Syncer {
-  Syncer({required this.scope, required this.phone});
+  Syncer({
+    required this.scope,
+    required this.phone,
+    this.dial = Remote.dialled,
+    this.patience = Remote.usual,
+  });
 
   final Scope scope;
   final bool phone;
+  final Dial dial;
+  final Duration patience;
   late File _file;
   late String deviceName;
   final _status = StreamController<SyncStatus>.broadcast();
@@ -38,7 +45,8 @@ final class Syncer {
   var _ready = false;
   var _rotating = false;
   var _live = false;
-  var _flushing = false;
+  Future<void>? _flushing;
+  var _line = Completer<Object>();
   var _saveWanted = false;
   Object? _recordedFrom;
   GroupKey? _groupKey;
@@ -93,7 +101,7 @@ final class Syncer {
   }
 
   Future<void> linkWithPin(Uri server, String pin) async {
-    final remote = Remote(server);
+    final remote = Remote(server, dial: dial, patience: patience);
     try {
       final key = await Linking(remote).join(pin);
       await _join(server, key);
@@ -150,12 +158,14 @@ final class Syncer {
   Future<void> _start(SyncProfile profile, {required bool joining}) async {
     await _halt();
     final generation = ++_generation;
-    _profile = profile;
+    _profile = profile.copyWith(replica: profile.replica.tidy);
     _keys = await DeviceKeys.restore(base64.decode(profile.seed));
     _remote = Remote(
       Uri.parse(profile.server),
       group: _key.id,
       device: profile.device,
+      dial: dial,
+      patience: patience,
     );
     _ready = !joining;
     await _save();
@@ -200,6 +210,7 @@ final class Syncer {
       final profile = _profile!;
       try {
         _emit(SyncStatus.working(profile.server));
+        await _flushing?.catchError((Object _) {});
         await _remote!.join(
           profile.device,
           _keys!.publicKey,
@@ -213,6 +224,7 @@ final class Syncer {
         await _flush();
         await _showPeers();
         wait = const Duration(seconds: 1);
+        _line = Completer();
         _live = true;
         await _watch(generation);
         _live = false;
@@ -228,6 +240,7 @@ final class Syncer {
         }
         if (error.code != StatusCode.outOfRange) {
           _emit(SyncStatus.failed(profile.server, error.message ?? "$error"));
+          _reconnect();
           await Future<void>.delayed(wait);
           wait = wait * 2 > const Duration(seconds: 30)
               ? const Duration(seconds: 30)
@@ -239,12 +252,22 @@ final class Syncer {
           return;
         }
         _emit(SyncStatus.failed(profile.server, "$error"));
+        _reconnect();
         await Future<void>.delayed(wait);
         wait = wait * 2 > const Duration(seconds: 30)
             ? const Duration(seconds: 30)
             : wait * 2;
       }
     }
+  }
+
+  /// What a stream holds that nobody reads any more can keep every answer from
+  /// coming over a connection, so an attempt that failed is not made again over
+  /// the same one.
+  void _reconnect() {
+    final former = _remote;
+    _remote = former?.anew;
+    unawaited(former?.close());
   }
 
   Future<void> _catchUp({bool adopt = true}) async {
@@ -266,6 +289,7 @@ final class Syncer {
         break;
       }
     }
+    _replica = _replica.settled;
     if (adopt) {
       _adopt();
     }
@@ -277,7 +301,8 @@ final class Syncer {
   }
 
   Future<void> _watch(int generation) async {
-    await for (final update in _remote!.watch(_replica.confirmed.seq)) {
+    final updates = _remote!.watch(_replica.confirmed.seq, until: _line.future);
+    await for (final update in updates) {
       if (generation != _generation) {
         return;
       }
@@ -291,6 +316,7 @@ final class Syncer {
         }
         await _save();
         await _compact();
+        _flushOnTheLine();
       }
       await _showPeers();
       if (update.rotate) {
@@ -357,7 +383,7 @@ final class Syncer {
     _recording = Timer(const Duration(milliseconds: 600), () {
       _record();
       if (_live) {
-        unawaited(_flush().catchError((_) {}));
+        _flushOnTheLine();
       }
     });
   }
@@ -401,36 +427,70 @@ final class Syncer {
     }
   }
 
-  Future<void> _flush() async {
-    final remote = _remote;
-    final unsent = _replica.unsent;
-    if (remote == null || unsent.isEmpty || _flushing) {
-      return;
+  /// Sends what waits, a page at a time, so that a long absence does not have
+  /// to arrive within one call's deadline. What the relay took stays with it
+  /// when the connection breaks.
+  Future<void> _flush() {
+    if (_flushing case final running?) {
+      return running;
     }
-    _flushing = true;
+    final remote = _remote;
+    if (remote == null || _replica.unsent.isEmpty) {
+      return Future.value();
+    }
+    return _flushing = _send(remote);
+  }
+
+  Future<void> _send(Remote remote) async {
     try {
-      final drafts = [
-        for (final change in unsent)
-          (
-            change.id,
-            await _key.seal(utf8.encode(jsonEncode(change.toJson()))),
-          ),
-      ];
-      _replica = _replica.sending(unsent.length);
-      try {
-        await remote.push(drafts);
-      } on Object {
-        _replica = _replica.resending;
-        rethrow;
-      } finally {
-        await _save();
+      while (identical(remote, _remote)) {
+        final page = _page(_replica.unsent);
+        if (page.isEmpty) {
+          return;
+        }
+        final key = _key;
+        _replica = _replica.sending(page.map((draft) => draft.change));
+        await remote.push([
+          for (final (:change, :text) in page)
+            (change.id, await key.seal(text)),
+        ]);
       }
     } finally {
-      _flushing = false;
+      _flushing = null;
+      unawaited(_save());
     }
-    if (_live && _replica.unsent.isNotEmpty) {
-      await _flush();
+  }
+
+  static const _pageLength = 200;
+  static const _pageBytes = 256 * 1024;
+
+  static List<({Change change, List<int> text})> _page(
+    Iterable<Change> unsent,
+  ) {
+    final page = <({Change change, List<int> text})>[];
+    var bytes = 0;
+    for (final change in unsent.take(_pageLength)) {
+      final text = utf8.encode(jsonEncode(change.toJson()));
+      bytes += text.length;
+      if (page.isNotEmpty && bytes > _pageBytes) {
+        break;
+      }
+      page.add((change: change, text: text));
     }
+    return page;
+  }
+
+  /// While the line is open: when a page does not arrive, only a new line tells
+  /// what did.
+  void _flushOnTheLine() {
+    final line = _line;
+    unawaited(
+      _flush().catchError((Object error) {
+        if (!line.isCompleted) {
+          line.complete(error);
+        }
+      }),
+    );
   }
 
   Future<void> _compact() async {
@@ -496,9 +556,7 @@ final class Syncer {
         _keys!.publicKey,
         await next.seal(utf8.encode(profile.name)),
       );
-      final carried = Ledger(
-        entries: _replica.confirmed.replaying(_replica.pending).entries,
-      );
+      final carried = _replica.carried;
       await moved.compact(
         0,
         await next.seal(utf8.encode(jsonEncode(carried.toJson()))),
