@@ -1,0 +1,49 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#f6f5fa;--text:#1d1a27;--muted:#5f5a70;--accent:#6b4ee6;--button:#ffffff}
+@media (prefers-color-scheme:dark){:root{--bg:#1c1a24;--text:#f1eff7;--muted:#a7a2b8;--accent:#a593ff;--button:#2c2937}}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:17px/1.45 system-ui,sans-serif}
+main{min-height:100%;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;padding:32px 28px 140px}
+.mark{width:56px;height:56px;border-radius:18px;background:var(--button);display:grid;place-items:center;font-size:28px;margin-bottom:24px}
+h1{font-size:26px;line-height:1.2;margin:0 0 12px}
+p{color:var(--muted);margin:0 0 8px;word-break:break-word}
+.url{font-size:14px;opacity:.8}
+.actions{display:flex;flex-direction:column;gap:12px;margin-top:28px}
+button{font:inherit;font-weight:600;border:0;border-radius:16px;padding:15px 20px}
+.primary{background:var(--accent);color:#fff}
+.secondary{background:var(--button);color:var(--text)}
+[hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+<div class="mark" id="mark">⚠️</div>
+<h1 id="title"></h1>
+<p id="reason"></p>
+<p class="url" id="url"></p>
+<div class="actions">
+<button class="primary" id="retry">Try again</button>
+<button class="secondary" id="anyway" hidden>Visit anyway</button>
+</div>
+</main>
+<script>
+const query = new URL(document.documentURI).searchParams;
+const url = query.get("url") || "";
+document.getElementById("title").textContent = query.get("title") || "";
+document.getElementById("reason").textContent = query.get("reason") || "";
+document.getElementById("url").textContent = url;
+document.title = query.get("title") || "";
+if (query.get("certificate") === "true") document.getElementById("mark").textContent = "🔓";
+document.getElementById("retry").onclick = () => { location.href = url; };
+const anyway = document.getElementById("anyway");
+if (query.get("certificate") === "true" && typeof document.addCertException === "function") {
+  anyway.hidden = false;
+  anyway.onclick = () => document.addCertException(true).then(() => { location.href = url; }, () => { anyway.textContent = "This certificate can't be accepted"; anyway.disabled = true; });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+include: package:ai_dart_linter/ai_dart_linter.yaml
+
+analyzer:
+  errors:
+    included_file_warning: ignore
+  exclude:
+    - build/**
+    - "**/*.freezed.dart"
+    - "**/*.g.dart"
+    - lib/src/sync/proto/**

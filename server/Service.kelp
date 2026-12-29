@@ -1,0 +1,321 @@
+/// The methods of `proto/sickle/sync/v1/sync.proto`. A caller is known by the group in its header
+/// `authorization` alone. Only a device that is not linked yet has none, and may ask for open slots
+/// and talk through one.
+
+import Bell (Bell)
+import Ids (DeviceId, GroupId)
+import Ledger (Change, Device, Notice, Snapshot)
+import Lib.Http (Credentials, Header)
+import Lib.Protobuf (Described, Message)
+import Lib.Rpc (Calling, RpcError, Status, Unary)
+import Lib.Rpc.Server (Call, Route)
+import Lib.Sqlite (Sqlite, SqliteError)
+import Linking (Attempt, SlotId, Slots)
+import Sickle.Sync.V1.Sync as Wire
+import Std.Array
+import Std.Bytes (Bytes)
+import Std.Chan
+import Std.Int
+import Std.Int32
+import Std.Log (Log)
+import Std.Random (Random)
+import Std.String
+import Std.Time (Clock, Duration, Instant)
+
+/// What the methods work with.
+type Serving = [Sqlite, State<Slots>, State<Bell>, Clock, Random, Log]
+
+// What a method may fail with, each of which has a status of its own.
+type _Failing = [Fail<Ledger.Refusal>, Fail<Linking.Refusal>, Fail<SqliteError>, Fail<RpcError>]
+
+/// Runs the action with what is kept only while the relay runs: the open slots, and who watches.
+a remembering[r](a fn[State<Slots>, State<Bell>, r]() action) {
+  Slots none = Empty.empty()
+  Bell silent = Empty.empty()
+  ((result, _), _) = runState(silent, () -> runState(none, action))
+  result
+}
+
+/// All methods. One who watches hears something at least as often as `patience` says, news or not.
+Array<Route<[Serving, r]>> routes(Duration patience) {
+  [
+    _answers(Wire.syncJoin, _join),
+    _answers(Wire.syncDevices, _devices),
+    _answers(Wire.syncLeave, _leave),
+    _answers(Wire.syncMove, _move),
+    _answers(Wire.syncNotice, _notice),
+    _answers(Wire.syncPush, _push),
+    _answers(Wire.syncPull, _pull),
+    Server.streaming(Wire.syncWatch, (call, request, send) ->
+      _answered("Watch", () -> _watch(patience, call, request.after, send))
+    ),
+    _answers(Wire.syncCompact, _compact),
+    _answers(Wire.syncOpen, _open),
+    _answers(Wire.syncSlots, _slots),
+    _answers(Wire.syncKnock, _knock),
+    _answers(Wire.syncSend, _send),
+    _answers(Wire.syncReceive, _receive)
+  ]
+}
+
+// The group's devices
+
+Wire.JoinResponse _join[Serving, Calling, _Failing](Call call, Wire.JoinRequest request) {
+  group = _caller(call)
+  Wire.Device(id, publicKey, sealedName, ...) = request.device.getOr(_nobody)
+  device = DeviceId(id)
+  if !Ids.isProper(device) { _refuse(InvalidArgument, "malformed device id") }
+  Ledger.join(Device(groupId = group, id = device, publicKey, sealedName, lastSeen = _now()))
+  Bell.ring(group)
+  Wire.JoinResponse
+}
+
+Wire.Device _nobody =
+  Wire.Device(id = "", publicKey = Empty.empty(), sealedName = Empty.empty(), lastSeenMs = 0)
+
+Wire.DevicesResponse _devices[Serving, Calling, _Failing](Call call, Wire.DevicesRequest _) {
+  devices = Ledger.devices(_caller(call)).map((device) -> {
+    DeviceId(id) = device.id
+    Wire.Device(
+      id,
+      publicKey = device.publicKey,
+      sealedName = device.sealedName,
+      lastSeenMs = device.lastSeen
+    )
+  })
+  Wire.DevicesResponse(devices)
+}
+
+Wire.LeaveResponse _leave[Serving, Calling, _Failing](Call call, Wire.LeaveRequest request) {
+  group = _caller(call)
+  Ledger.leave(group, DeviceId(request.deviceId))
+  Bell.ring(group)
+  Wire.LeaveResponse
+}
+
+Wire.MoveResponse _move[Serving, Calling, _Failing](Call call, Wire.MoveRequest request) {
+  group = _caller(call)
+  notices = request.notices.map((sealed) ->
+    Notice(groupId = group, deviceId = DeviceId(sealed.deviceId), sealedKey = sealed.sealedKey)
+  )
+  Ledger.move(group, notices)
+  Bell.ring(group)
+  Wire.MoveResponse
+}
+
+Wire.NoticeResponse _notice[Serving, Calling, _Failing](Call call, Wire.NoticeRequest request) {
+  sealedKey = Ledger.notice(_caller(call), DeviceId(request.deviceId))
+  Wire.NoticeResponse(sealedKey)
+}
+
+// The changes
+
+Wire.PushResponse _push[Serving, Calling, _Failing](Call call, Wire.PushRequest request) {
+  group = _caller(call)
+  drafts = request.drafts.map((draft) -> (changeId = draft.id, sealed = draft.sealed))
+  head = Ledger.push(group, drafts)
+  Bell.ring(group)
+  _seen(call, group)
+  Wire.PushResponse(head)
+}
+
+Wire.PullResponse _pull[Serving, Calling, _Failing](Call call, Wire.PullRequest request) {
+  group = _caller(call)
+  limit = Int.fromInt32(request.limit)
+  pulled = Ledger.pull(group, request.after, if limit <= 0 { 200 } else { limit.min(_mostChanges) })
+  _seen(call, group)
+  Wire.PullResponse(
+    snapshot =
+      pulled.snapshot.map((latest) -> Wire.Snapshot(seq = latest.seq, sealed = latest.sealed)),
+    changes = pulled.changes.map(_onWire),
+    head = pulled.head,
+    rotate = pulled.rotate
+  )
+}
+
+Int _mostChanges = 500
+
+// Until the caller goes away.
+_watch[Serving, Calling, _Failing](
+  Duration patience,
+  Call call,
+  Int after,
+  fn[Calling](Wire.WatchResponse) send
+) {
+  group = _caller(call)
+  // Before the look at the ledger, so that nothing falls between the two.
+  news = Bell.listen(group)
+  pulled = Ledger.pull(group, after, _mostChanges)
+  if pulled.snapshot != None { _refuse(OutOfRange, "pull from the snapshot first") }
+  send(Wire.WatchResponse(changes = pulled.changes.map(_onWire), rotate = pulled.rotate))
+  _seen(call, group)
+  Chan.select([news.onReceive((_) -> ()), Chan.onTimeout(patience, () -> ())])
+  last = pulled.changes.last().map((change) -> change.seq)
+  _watch(patience, call, last.getOr(after), send)
+}
+
+Wire.CompactResponse _compact[Serving, Calling, _Failing](Call call, Wire.CompactRequest request) {
+  group = _caller(call)
+  (seq, sealed) = match request.snapshot {
+    Some(snapshot) -> (snapshot.seq, snapshot.sealed),
+    None -> (0, Empty.empty())
+  }
+  Ledger.compact(Snapshot(groupId = group, seq, sealed))
+  Wire.CompactResponse
+}
+
+Wire.Change _onWire(Change change) {
+  Wire.Change(seq = change.seq, id = change.changeId, sealed = change.sealed)
+}
+
+// Linking a device
+
+Wire.OpenResponse _open[Serving, Calling, _Failing](Call call, Wire.OpenRequest _) {
+  group = _caller(call)
+  slot = _uuid()
+  now = Clock.now()
+  expires = State.modify((Slots slots) -> slots.open(now, SlotId(slot), group))
+  Wire.OpenResponse(slot, expiresMs = _milliseconds(expires))
+}
+
+Wire.SlotsResponse _slots[Serving, Calling, _Failing](Call _, Wire.SlotsRequest _) {
+  Slots all = State.get()
+  Wire.SlotsResponse(slots = all.ids(Clock.now()).map((SlotId(id)) -> id))
+}
+
+Wire.KnockResponse _knock[Serving, Calling, _Failing](Call _, Wire.KnockRequest request) {
+  now = Clock.now()
+  Attempt(attempt) = _changing((slots) -> slots.knock(now, SlotId(request.slot)))
+  Wire.KnockResponse(attempt)
+}
+
+Wire.SendResponse _send[Serving, Calling, _Failing](Call call, Wire.SendRequest request) {
+  slot = SlotId(request.slot)
+  role = _speaker(call, slot, request.role)
+  if request.payload.length() > 4096 { _refuse(InvalidArgument, "payload too large") }
+  now = Clock.now()
+  _changing((slots) ->
+    ((), slots.send(now, slot, Attempt(request.attempt), role, request.payload.copy()))
+  )
+  Wire.SendResponse
+}
+
+Wire.ReceiveResponse _receive[Serving, Calling, _Failing](Call call, Wire.ReceiveRequest request) {
+  slot = SlotId(request.slot)
+  role = _speaker(call, slot, request.role)
+  Slots all = State.get()
+  attempt = Attempt(request.attempt)
+  after = Int.fromInt32(request.after)
+  Wire.ReceiveResponse(payloads = all.receive(Clock.now(), slot, attempt, role, after))
+}
+
+// Who speaks for the side that has the key proves it by the group.
+Linking.Role _speaker[Serving, Calling, _Failing](Call call, SlotId slot, Wire.Role role) {
+  match role {
+    Wire.RoleJoiner -> Linking.Joiner,
+    Wire.RoleOpener -> {
+      group = _caller(call)
+      Slots all = State.get()
+      if all.groupOf(Clock.now(), slot) != group {
+        _refuse(PermissionDenied, "not this group's code")
+      }
+      Linking.Opener
+    },
+    Wire.RoleUnspecified | Wire.UnknownRole(_) -> _refuse(InvalidArgument, "role is required")
+  }
+}
+
+// Changes the slots by a rule that may refuse, and then leaves them as they are.
+a _changing[State<Slots>, Fail<Linking.Refusal>]((a, Slots) fn[Fail<Linking.Refusal>](Slots) rule) {
+  State.modify((Slots slots) -> match try(() -> rule(slots)) {
+    Ok((result, next)) -> (Ok(result), next),
+    Err(refusal) -> (Err(refusal), slots)
+  }).orRaise()
+}
+
+// A random UUID, version 4.
+String _uuid[Random]() {
+  digits = Array.range(0, 32).map((place) -> match place {
+    12 -> "4",
+    16 -> _digit(8 + Random.between(0, 4)),
+    else -> _digit(Random.between(0, 16))
+  })
+  parts = [(0, 8), (8, 12), (12, 16), (16, 20), (20, 32)]
+  String.join(parts.map(((start, end)) -> String.join(digits.slice(start, end), "")), "-")
+}
+
+String _digit(Int value) {
+  "0123456789abcdef".slice(value, value + 1)
+}
+
+// Callers
+
+// The headers of the relay's own.
+type _Own(Header<String> sickleDevice)
+
+_Own _own = Http.headers()
+
+GroupId _caller[Fail<RpcError>](Call call) {
+  group = match Http.valueOf(call, Http.authorization) {
+    Some(Bearer(token)) -> Ids.parseGroup(token.expose()),
+    else -> None
+  }
+  group.orFail(RpcError(status = Unauthenticated, message = "link this device first"))
+}
+
+// The device that calls was here.
+_seen[Serving, _Failing](Call call, GroupId group) {
+  Http.valueOf(call, _own.sickleDevice).forEach((id) -> Ledger.seen(group, DeviceId(id), _now()))
+}
+
+Int _now[Clock]() {
+  _milliseconds(Clock.now())
+}
+
+Int _milliseconds(Instant instant) {
+  Time.fromUnix(0).elapsed(instant).toMilliseconds()
+}
+
+// Answers and refusals
+
+Route<[Serving, r]> _answers[Message<q>, Described<q>, Message<a>, Described<a>](
+  Unary<q, a> method,
+  a fn[Serving, Calling, _Failing](Call, q) answer
+) {
+  Server.unary(method, (call, request) -> _answered(method.path, () -> answer(call, request)))
+}
+
+// What goes wrong in the relay itself is for its log, and the caller hears only that it did.
+a _answered[Log, Fail<RpcError>, r](String method, a fn[_Failing, Log, r]() answer) {
+  own = () -> mapError(_ofLedger, () -> mapError(_ofLinking, answer))
+  match try(own) {
+    Ok(value) -> value,
+    Err(error) -> {
+      Log.error("a call failed", [("method", method), ("why", Sqlite.errorMessage(error))])
+      _refuse(Internal, "internal error")
+    }
+  }
+}
+
+RpcError _ofLedger(Ledger.Refusal refusal) {
+  match refusal {
+    Ledger.NoSuchGroup -> RpcError(status = NotFound, message = "no such sync group"),
+    Ledger.GroupMoved -> RpcError(status = FailedPrecondition, message = "moved"),
+    Ledger.NoNotice -> RpcError(status = NotFound, message = "no notice for this device"),
+    Ledger.SnapshotOutOfOrder ->
+      RpcError(status = FailedPrecondition, message = "snapshot out of order")
+  }
+}
+
+RpcError _ofLinking(Linking.Refusal refusal) {
+  match refusal {
+    Linking.Expired -> RpcError(status = NotFound, message = "the code has expired"),
+    Linking.Exhausted -> RpcError(status = ResourceExhausted, message = "too many tries"),
+    Linking.NoAttempt -> RpcError(status = NotFound, message = "no such attempt"),
+    Linking.Overfull -> RpcError(status = ResourceExhausted, message = "too many messages")
+  }
+}
+
+a _refuse[Fail<RpcError>](Status status, String message) {
+  fail(RpcError(status, message))
+}

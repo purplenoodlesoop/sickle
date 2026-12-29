@@ -1,0 +1,599 @@
+[
+  {
+    "kind" : "tabOpened",
+    "payload" : {
+      "select" : true,
+      "space" : "space",
+      "tab" : {
+        "activatedAt" : "1970-01-12T13:46:40Z",
+        "createdAt" : "1970-01-12T13:46:40Z",
+        "id" : "tab",
+        "scrollY" : 0,
+        "title" : "Example",
+        "url" : "https:\/\/example.com\/"
+      }
+    }
+  },
+  {
+    "kind" : "tabSelected",
+    "payload" : {
+      "at" : "1970-01-12T13:46:40Z",
+      "id" : "tab"
+    }
+  },
+  {
+    "kind" : "tabClosed",
+    "payload" : {
+      "at" : "1970-01-12T13:46:40Z",
+      "id" : "tab",
+      "live" : [
+        "other",
+        "tab"
+      ]
+    }
+  },
+  {
+    "kind" : "pinToggled",
+    "payload" : {
+      "id" : "tab"
+    }
+  },
+  {
+    "kind" : "favoriteToggled",
+    "payload" : {
+      "id" : "tab",
+      "into" : "space"
+    }
+  },
+  {
+    "kind" : "tabRemoved",
+    "payload" : {
+      "id" : "tab"
+    }
+  },
+  {
+    "kind" : "tabNavigated",
+    "payload" : {
+      "id" : "tab",
+      "title" : "T",
+      "url" : "https:\/\/example.com\/"
+    }
+  },
+  {
+    "kind" : "tabTitled",
+    "payload" : {
+      "id" : "tab",
+      "title" : "T"
+    }
+  },
+  {
+    "kind" : "tabScrolled",
+    "payload" : {
+      "id" : "tab",
+      "y" : 12.5
+    }
+  },
+  {
+    "kind" : "tabRenamed",
+    "payload" : {
+      "id" : "tab",
+      "name" : "Name"
+    }
+  },
+  {
+    "kind" : "emojiSet",
+    "payload" : {
+      "emoji" : null,
+      "id" : "tab"
+    }
+  },
+  {
+    "kind" : "iconFound",
+    "payload" : {
+      "id" : "tab",
+      "url" : "https:\/\/example.com\/"
+    }
+  },
+  {
+    "kind" : "tabPinned",
+    "payload" : {
+      "id" : "tab"
+    }
+  },
+  {
+    "kind" : "tabUnpinned",
+    "payload" : {
+      "id" : "tab"
+    }
+  },
+  {
+    "kind" : "tabFavorited",
+    "payload" : {
+      "id" : "tab"
+    }
+  },
+  {
+    "kind" : "favoriteReordered",
+    "payload" : {
+      "id" : "tab",
+      "to" : 2
+    }
+  },
+  {
+    "kind" : "tabUnfavorited",
+    "payload" : {
+      "id" : "tab",
+      "into" : "space"
+    }
+  },
+  {
+    "kind" : "homeReset",
+    "payload" : {
+      "id" : "tab"
+    }
+  },
+  {
+    "kind" : "homeSet",
+    "payload" : {
+      "id" : "tab"
+    }
+  },
+  {
+    "kind" : "tabMoved",
+    "payload" : {
+      "id" : "tab",
+      "space" : "space",
+      "to" : {
+        "folder" : "folder",
+        "index" : 1
+      }
+    }
+  },
+  {
+    "kind" : "tabMovedToToday",
+    "payload" : {
+      "id" : "tab",
+      "index" : 1,
+      "space" : "space"
+    }
+  },
+  {
+    "kind" : "tabMovedToSpace",
+    "payload" : {
+      "id" : "tab",
+      "space" : "space"
+    }
+  },
+  {
+    "kind" : "folderCreated",
+    "payload" : {
+      "at" : {
+        "index" : 0
+      },
+      "folder" : {
+        "collapsed" : false,
+        "id" : "folder",
+        "items" : [
+          {
+            "tab" : {
+              "_0" : {
+                "activatedAt" : "1970-01-12T13:46:40Z",
+                "createdAt" : "1970-01-12T13:46:40Z",
+                "id" : "tab",
+                "scrollY" : 0,
+                "title" : "Example",
+                "url" : "https:\/\/example.com\/"
+              }
+            }
+          }
+        ],
+        "name" : "F"
+      },
+      "space" : "space"
+    }
+  },
+  {
+    "kind" : "folderRenamed",
+    "payload" : {
+      "id" : "folder",
+      "name" : "G"
+    }
+  },
+  {
+    "kind" : "folderToggled",
+    "payload" : {
+      "id" : "folder"
+    }
+  },
+  {
+    "kind" : "folderDeleted",
+    "payload" : {
+      "at" : "1970-01-12T13:46:40Z",
+      "id" : "folder"
+    }
+  },
+  {
+    "kind" : "folderMoved",
+    "payload" : {
+      "id" : "folder",
+      "space" : "space",
+      "to" : {
+        "index" : 0
+      }
+    }
+  },
+  {
+    "kind" : "tabArchived",
+    "payload" : {
+      "at" : "1970-01-12T13:46:40Z",
+      "id" : "tab"
+    }
+  },
+  {
+    "kind" : "tabRestored",
+    "payload" : {
+      "at" : "1970-01-12T13:46:40Z",
+      "id" : "tab"
+    }
+  },
+  {
+    "kind" : "archivedRemoved",
+    "payload" : {
+      "id" : "tab"
+    }
+  },
+  {
+    "kind" : "minuteTicked",
+    "payload" : {
+      "at" : "1970-01-12T13:46:40Z",
+      "constrained" : true,
+      "holding" : [
+
+      ],
+      "live" : [
+        "tab"
+      ],
+      "playing" : [
+        "other"
+      ]
+    }
+  },
+  {
+    "kind" : "spaceCreated",
+    "payload" : {
+      "space" : {
+        "archiveAfter" : "day",
+        "archived" : false,
+        "icon" : "circle",
+        "id" : "space",
+        "name" : "S",
+        "peek" : "pinned",
+        "pinned" : [
+
+        ],
+        "private" : false,
+        "today" : [
+
+        ]
+      }
+    }
+  },
+  {
+    "kind" : "spaceRenamed",
+    "payload" : {
+      "id" : "space",
+      "name" : "S2"
+    }
+  },
+  {
+    "kind" : "spaceIconSet",
+    "payload" : {
+      "icon" : "star",
+      "id" : "space"
+    }
+  },
+  {
+    "kind" : "spacesReordered",
+    "payload" : {
+      "order" : [
+        "space"
+      ]
+    }
+  },
+  {
+    "kind" : "spaceArchived",
+    "payload" : {
+      "id" : "space"
+    }
+  },
+  {
+    "kind" : "spaceRestored",
+    "payload" : {
+      "id" : "space"
+    }
+  },
+  {
+    "kind" : "archiveIntervalSet",
+    "payload" : {
+      "id" : "space",
+      "interval" : "week"
+    }
+  },
+  {
+    "kind" : "sidebarWidthSet",
+    "payload" : {
+      "id" : "space",
+      "width" : 300
+    }
+  },
+  {
+    "kind" : "peekSet",
+    "payload" : {
+      "id" : "space",
+      "scope" : "all"
+    }
+  },
+  {
+    "kind" : "themeSet",
+    "payload" : {
+      "id" : "space",
+      "theme" : {
+        "appearance" : "dark",
+        "base" : "#9B8CFF",
+        "contrast" : false,
+        "gradient" : false,
+        "grain" : 0,
+        "intensity" : 0.5,
+        "tint" : 0.5,
+        "vibrance" : 0.5
+      }
+    }
+  },
+  {
+    "kind" : "spaceShown",
+    "payload" : {
+      "id" : "space"
+    }
+  },
+  {
+    "kind" : "spaceHidden",
+    "payload" : {
+      "id" : "space"
+    }
+  },
+  {
+    "kind" : "spaceActivated",
+    "payload" : {
+      "id" : "space"
+    }
+  },
+  {
+    "kind" : "spaceReplaced",
+    "payload" : {
+      "by" : "space",
+      "id" : "space"
+    }
+  },
+  {
+    "kind" : "spaceRemoved",
+    "payload" : {
+      "id" : "space"
+    }
+  },
+  {
+    "kind" : "pageVisited",
+    "payload" : {
+      "at" : "1970-01-12T13:46:40Z",
+      "title" : "T",
+      "url" : "https:\/\/example.com\/"
+    }
+  },
+  {
+    "kind" : "historyCleared",
+    "payload" : {
+
+    }
+  },
+  {
+    "kind" : "settingsReplaced",
+    "payload" : {
+      "settings" : {
+        "archiveRetentionDays" : 90,
+        "autoplayAllowed" : [
+
+        ],
+        "blockingOff" : [
+
+        ],
+        "blockingPaused" : false,
+        "discardPinnedAfter" : 43200,
+        "discardTodayAfter" : 7200,
+        "externalLinks" : "littleWindow",
+        "historyLimit" : 20000,
+        "pictureInPictureOff" : [
+
+        ],
+        "rulesWithinSpace" : false,
+        "sidebarWidth" : 260,
+        "sites" : {
+          "appLinks" : [
+
+          ],
+          "capture" : [
+
+          ],
+          "zoom" : {
+
+          }
+        }
+      }
+    }
+  },
+  {
+    "kind" : "shortcutBound",
+    "payload" : {
+      "action" : "newTab",
+      "combo" : {
+        "command" : true,
+        "control" : false,
+        "key" : "t",
+        "option" : false,
+        "shift" : false
+      }
+    }
+  },
+  {
+    "kind" : "externalLinksSet",
+    "payload" : {
+      "target" : "mainWindow"
+    }
+  },
+  {
+    "kind" : "rulesWithinSpaceSet",
+    "payload" : {
+      "enabled" : true
+    }
+  },
+  {
+    "kind" : "autoplaySet",
+    "payload" : {
+      "allowed" : true,
+      "host" : "a.example"
+    }
+  },
+  {
+    "kind" : "pictureInPictureSet",
+    "payload" : {
+      "enabled" : false,
+      "host" : "a.example"
+    }
+  },
+  {
+    "kind" : "blockingPausedSet",
+    "payload" : {
+      "paused" : true
+    }
+  },
+  {
+    "kind" : "blockingSet",
+    "payload" : {
+      "enabled" : false,
+      "host" : "a.example"
+    }
+  },
+  {
+    "kind" : "captureAnswered",
+    "payload" : {
+      "granted" : true,
+      "host" : "a.example",
+      "kind" : "camera"
+    }
+  },
+  {
+    "kind" : "captureForgotten",
+    "payload" : {
+      "host" : "a.example",
+      "kind" : "camera"
+    }
+  },
+  {
+    "kind" : "appLinkAllowed",
+    "payload" : {
+      "host" : "a.example",
+      "scheme" : "zoommtg"
+    }
+  },
+  {
+    "kind" : "zoomSet",
+    "payload" : {
+      "host" : "a.example",
+      "level" : 1.25
+    }
+  },
+  {
+    "kind" : "ruleSaved",
+    "payload" : {
+      "rule" : {
+        "id" : "rule",
+        "match" : {
+          "domain" : "github.com"
+        },
+        "target" : {
+          "littleWindow" : false,
+          "space" : "space",
+          "tier" : "today"
+        }
+      }
+    }
+  },
+  {
+    "kind" : "ruleDeleted",
+    "payload" : {
+      "id" : "rule"
+    }
+  },
+  {
+    "kind" : "ruleMoved",
+    "payload" : {
+      "id" : "rule",
+      "to" : 0
+    }
+  },
+  {
+    "kind" : "splitCreated",
+    "payload" : {
+      "first" : "tab",
+      "id" : "5d4dad62-37f7-4008-be66-a8c131c899b0",
+      "second" : "other"
+    }
+  },
+  {
+    "kind" : "addedToSplit",
+    "payload" : {
+      "split" : "tab",
+      "tab" : "other"
+    }
+  },
+  {
+    "kind" : "panePopped",
+    "payload" : {
+      "pane" : "other"
+    }
+  },
+  {
+    "kind" : "paneFocused",
+    "payload" : {
+      "at" : "1970-01-12T13:46:40Z",
+      "pane" : "tab"
+    }
+  },
+  {
+    "kind" : "splitLaidOut",
+    "payload" : {
+      "layout" : "grid",
+      "split" : "tab"
+    }
+  },
+  {
+    "kind" : "splitResized",
+    "payload" : {
+      "fractions" : [
+        0.40000000000000002,
+        0.59999999999999998
+      ],
+      "split" : "tab"
+    }
+  },
+  {
+    "kind" : "folderSplit",
+    "payload" : {
+      "folder" : "folder"
+    }
+  },
+  {
+    "kind" : "splitFolded",
+    "payload" : {
+      "split" : "tab"
+    }
+  }
+]

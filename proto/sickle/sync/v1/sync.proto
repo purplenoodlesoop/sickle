@@ -1,0 +1,172 @@
+syntax = "proto3";
+
+package sickle.sync.v1;
+
+service Sync {
+  rpc Join(JoinRequest) returns (JoinResponse);
+  rpc Devices(DevicesRequest) returns (DevicesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  rpc Leave(LeaveRequest) returns (LeaveResponse);
+  rpc Move(MoveRequest) returns (MoveResponse);
+  rpc Notice(NoticeRequest) returns (NoticeResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  rpc Push(PushRequest) returns (PushResponse);
+  rpc Pull(PullRequest) returns (PullResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  rpc Watch(WatchRequest) returns (stream WatchResponse);
+  rpc Compact(CompactRequest) returns (CompactResponse);
+  rpc Open(OpenRequest) returns (OpenResponse);
+  rpc Slots(SlotsRequest) returns (SlotsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  rpc Knock(KnockRequest) returns (KnockResponse);
+  rpc Send(SendRequest) returns (SendResponse);
+  rpc Receive(ReceiveRequest) returns (ReceiveResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+message Device {
+  string id = 1;
+  bytes public_key = 2;
+  bytes sealed_name = 3;
+  int64 last_seen_ms = 4;
+}
+
+message Change {
+  int64 seq = 1;
+  string id = 2;
+  bytes sealed = 3;
+}
+
+message Draft {
+  string id = 1;
+  bytes sealed = 2;
+}
+
+message Snapshot {
+  int64 seq = 1;
+  bytes sealed = 2;
+}
+
+message Sealed {
+  string device_id = 1;
+  bytes sealed_key = 2;
+}
+
+enum Role {
+  ROLE_UNSPECIFIED = 0;
+  ROLE_OPENER = 1;
+  ROLE_JOINER = 2;
+}
+
+message JoinRequest {
+  Device device = 1;
+}
+
+message JoinResponse {}
+
+message DevicesRequest {}
+
+message DevicesResponse {
+  repeated Device devices = 1;
+}
+
+message LeaveRequest {
+  string device_id = 1;
+}
+
+message LeaveResponse {}
+
+message MoveRequest {
+  repeated Sealed notices = 1;
+}
+
+message MoveResponse {}
+
+message NoticeRequest {
+  string device_id = 1;
+}
+
+message NoticeResponse {
+  bytes sealed_key = 1;
+}
+
+message PushRequest {
+  repeated Draft drafts = 1;
+}
+
+message PushResponse {
+  int64 head = 1;
+}
+
+message PullRequest {
+  int64 after = 1;
+  int32 limit = 2;
+}
+
+message PullResponse {
+  Snapshot snapshot = 1;
+  repeated Change changes = 2;
+  int64 head = 3;
+  bool rotate = 4;
+}
+
+message WatchRequest {
+  int64 after = 1;
+}
+
+message WatchResponse {
+  repeated Change changes = 1;
+  bool rotate = 2;
+}
+
+message CompactRequest {
+  Snapshot snapshot = 1;
+}
+
+message CompactResponse {}
+
+message OpenRequest {}
+
+message OpenResponse {
+  string slot = 1;
+  int64 expires_ms = 2;
+}
+
+message SlotsRequest {}
+
+message SlotsResponse {
+  repeated string slots = 1;
+}
+
+message KnockRequest {
+  string slot = 1;
+}
+
+message KnockResponse {
+  string attempt = 1;
+}
+
+message SendRequest {
+  string slot = 1;
+  string attempt = 2;
+  Role role = 3;
+  bytes payload = 4;
+}
+
+message SendResponse {}
+
+message ReceiveRequest {
+  string slot = 1;
+  string attempt = 2;
+  Role role = 3;
+  int32 after = 4;
+}
+
+message ReceiveResponse {
+  repeated bytes payloads = 1;
+}

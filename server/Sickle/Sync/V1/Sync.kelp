@@ -1,0 +1,279 @@
+/// The messages and methods of `sickle/sync/v1/sync.proto`, written by protoc-gen-kelp. Do not edit.
+
+import Lib.Protobuf (Described, ProtoFile, Schema)
+import Lib.Rpc (Streaming, Unary)
+import Std.Bytes (Bytes)
+
+type Role = RoleUnspecified | RoleOpener | RoleJoiner | UnknownRole(Int32)
+
+type Device(
+  String id as "1",
+  Bytes publicKey as "2",
+  Bytes sealedName as "3",
+  Int lastSeenMs as "4"
+)
+
+instance Described<Device> {
+  schema() { Schema(name = "sickle.sync.v1.Device", file = protoFile) }
+}
+
+type Change(Int seq as "1", String id as "2", Bytes sealed as "3")
+
+instance Described<Change> {
+  schema() { Schema(name = "sickle.sync.v1.Change", file = protoFile) }
+}
+
+type Draft(String id as "1", Bytes sealed as "2")
+
+instance Described<Draft> {
+  schema() { Schema(name = "sickle.sync.v1.Draft", file = protoFile) }
+}
+
+type Snapshot(Int seq as "1", Bytes sealed as "2")
+
+instance Described<Snapshot> {
+  schema() { Schema(name = "sickle.sync.v1.Snapshot", file = protoFile) }
+}
+
+type Sealed(String deviceId as "1", Bytes sealedKey as "2")
+
+instance Described<Sealed> {
+  schema() { Schema(name = "sickle.sync.v1.Sealed", file = protoFile) }
+}
+
+type JoinRequest(Option<Device> device as "1")
+
+instance Described<JoinRequest> {
+  schema() { Schema(name = "sickle.sync.v1.JoinRequest", file = protoFile) }
+}
+
+type JoinResponse
+
+instance Described<JoinResponse> {
+  schema() { Schema(name = "sickle.sync.v1.JoinResponse", file = protoFile) }
+}
+
+type DevicesRequest
+
+instance Described<DevicesRequest> {
+  schema() { Schema(name = "sickle.sync.v1.DevicesRequest", file = protoFile) }
+}
+
+type DevicesResponse(Array<Device> devices as "1")
+
+instance Described<DevicesResponse> {
+  schema() { Schema(name = "sickle.sync.v1.DevicesResponse", file = protoFile) }
+}
+
+type LeaveRequest(String deviceId as "1")
+
+instance Described<LeaveRequest> {
+  schema() { Schema(name = "sickle.sync.v1.LeaveRequest", file = protoFile) }
+}
+
+type LeaveResponse
+
+instance Described<LeaveResponse> {
+  schema() { Schema(name = "sickle.sync.v1.LeaveResponse", file = protoFile) }
+}
+
+type MoveRequest(Array<Sealed> notices as "1")
+
+instance Described<MoveRequest> {
+  schema() { Schema(name = "sickle.sync.v1.MoveRequest", file = protoFile) }
+}
+
+type MoveResponse
+
+instance Described<MoveResponse> {
+  schema() { Schema(name = "sickle.sync.v1.MoveResponse", file = protoFile) }
+}
+
+type NoticeRequest(String deviceId as "1")
+
+instance Described<NoticeRequest> {
+  schema() { Schema(name = "sickle.sync.v1.NoticeRequest", file = protoFile) }
+}
+
+type NoticeResponse(Bytes sealedKey as "1")
+
+instance Described<NoticeResponse> {
+  schema() { Schema(name = "sickle.sync.v1.NoticeResponse", file = protoFile) }
+}
+
+type PushRequest(Array<Draft> drafts as "1")
+
+instance Described<PushRequest> {
+  schema() { Schema(name = "sickle.sync.v1.PushRequest", file = protoFile) }
+}
+
+type PushResponse(Int head as "1")
+
+instance Described<PushResponse> {
+  schema() { Schema(name = "sickle.sync.v1.PushResponse", file = protoFile) }
+}
+
+type PullRequest(Int after as "1", Int32 limit as "2")
+
+instance Described<PullRequest> {
+  schema() { Schema(name = "sickle.sync.v1.PullRequest", file = protoFile) }
+}
+
+type PullResponse(
+  Option<Snapshot> snapshot as "1",
+  Array<Change> changes as "2",
+  Int head as "3",
+  Bool rotate as "4"
+)
+
+instance Described<PullResponse> {
+  schema() { Schema(name = "sickle.sync.v1.PullResponse", file = protoFile) }
+}
+
+type WatchRequest(Int after as "1")
+
+instance Described<WatchRequest> {
+  schema() { Schema(name = "sickle.sync.v1.WatchRequest", file = protoFile) }
+}
+
+type WatchResponse(Array<Change> changes as "1", Bool rotate as "2")
+
+instance Described<WatchResponse> {
+  schema() { Schema(name = "sickle.sync.v1.WatchResponse", file = protoFile) }
+}
+
+type CompactRequest(Option<Snapshot> snapshot as "1")
+
+instance Described<CompactRequest> {
+  schema() { Schema(name = "sickle.sync.v1.CompactRequest", file = protoFile) }
+}
+
+type CompactResponse
+
+instance Described<CompactResponse> {
+  schema() { Schema(name = "sickle.sync.v1.CompactResponse", file = protoFile) }
+}
+
+type OpenRequest
+
+instance Described<OpenRequest> {
+  schema() { Schema(name = "sickle.sync.v1.OpenRequest", file = protoFile) }
+}
+
+type OpenResponse(String slot as "1", Int expiresMs as "2")
+
+instance Described<OpenResponse> {
+  schema() { Schema(name = "sickle.sync.v1.OpenResponse", file = protoFile) }
+}
+
+type SlotsRequest
+
+instance Described<SlotsRequest> {
+  schema() { Schema(name = "sickle.sync.v1.SlotsRequest", file = protoFile) }
+}
+
+type SlotsResponse(Array<String> slots as "1")
+
+instance Described<SlotsResponse> {
+  schema() { Schema(name = "sickle.sync.v1.SlotsResponse", file = protoFile) }
+}
+
+type KnockRequest(String slot as "1")
+
+instance Described<KnockRequest> {
+  schema() { Schema(name = "sickle.sync.v1.KnockRequest", file = protoFile) }
+}
+
+type KnockResponse(String attempt as "1")
+
+instance Described<KnockResponse> {
+  schema() { Schema(name = "sickle.sync.v1.KnockResponse", file = protoFile) }
+}
+
+type SendRequest(String slot as "1", String attempt as "2", Role role as "3", Bytes payload as "4")
+
+instance Described<SendRequest> {
+  schema() { Schema(name = "sickle.sync.v1.SendRequest", file = protoFile) }
+}
+
+type SendResponse
+
+instance Described<SendResponse> {
+  schema() { Schema(name = "sickle.sync.v1.SendResponse", file = protoFile) }
+}
+
+type ReceiveRequest(String slot as "1", String attempt as "2", Role role as "3", Int32 after as "4")
+
+instance Described<ReceiveRequest> {
+  schema() { Schema(name = "sickle.sync.v1.ReceiveRequest", file = protoFile) }
+}
+
+type ReceiveResponse(Array<Bytes> payloads as "1")
+
+instance Described<ReceiveResponse> {
+  schema() { Schema(name = "sickle.sync.v1.ReceiveResponse", file = protoFile) }
+}
+
+Unary<JoinRequest, JoinResponse> syncJoin = Unary(path = "/sickle.sync.v1.Sync/Join")
+
+Unary<DevicesRequest, DevicesResponse> syncDevices = Unary(path = "/sickle.sync.v1.Sync/Devices")
+
+Unary<LeaveRequest, LeaveResponse> syncLeave = Unary(path = "/sickle.sync.v1.Sync/Leave")
+
+Unary<MoveRequest, MoveResponse> syncMove = Unary(path = "/sickle.sync.v1.Sync/Move")
+
+Unary<NoticeRequest, NoticeResponse> syncNotice = Unary(path = "/sickle.sync.v1.Sync/Notice")
+
+Unary<PushRequest, PushResponse> syncPush = Unary(path = "/sickle.sync.v1.Sync/Push")
+
+Unary<PullRequest, PullResponse> syncPull = Unary(path = "/sickle.sync.v1.Sync/Pull")
+
+Streaming<WatchRequest, WatchResponse> syncWatch = Streaming(path = "/sickle.sync.v1.Sync/Watch")
+
+Unary<CompactRequest, CompactResponse> syncCompact = Unary(path = "/sickle.sync.v1.Sync/Compact")
+
+Unary<OpenRequest, OpenResponse> syncOpen = Unary(path = "/sickle.sync.v1.Sync/Open")
+
+Unary<SlotsRequest, SlotsResponse> syncSlots = Unary(path = "/sickle.sync.v1.Sync/Slots")
+
+Unary<KnockRequest, KnockResponse> syncKnock = Unary(path = "/sickle.sync.v1.Sync/Knock")
+
+Unary<SendRequest, SendResponse> syncSend = Unary(path = "/sickle.sync.v1.Sync/Send")
+
+Unary<ReceiveRequest, ReceiveResponse> syncReceive = Unary(path = "/sickle.sync.v1.Sync/Receive")
+
+/// `sickle/sync/v1/sync.proto` as protoc compiled it, for the JSON form.
+ProtoFile protoFile = ProtoFile(
+  content = """
+    ChlzaWNrbGUvc3luYy92MS9zeW5jLnByb3RvEg5zaWNrbGUuc3luYy52MSJ6CgZEZXZpY2USDgoCaWQYASABKAlSAmlk
+    Eh0KCnB1YmxpY19rZXkYAiABKAxSCXB1YmxpY0tleRIfCgtzZWFsZWRfbmFtZRgDIAEoDFIKc2VhbGVkTmFtZRIgCgxs
+    YXN0X3NlZW5fbXMYBCABKANSCmxhc3RTZWVuTXMiQgoGQ2hhbmdlEhAKA3NlcRgBIAEoA1IDc2VxEg4KAmlkGAIgASgJ
+    UgJpZBIWCgZzZWFsZWQYAyABKAxSBnNlYWxlZCIvCgVEcmFmdBIOCgJpZBgBIAEoCVICaWQSFgoGc2VhbGVkGAIgASgM
+    UgZzZWFsZWQiNAoIU25hcHNob3QSEAoDc2VxGAEgASgDUgNzZXESFgoGc2VhbGVkGAIgASgMUgZzZWFsZWQiRAoGU2Vh
+    bGVkEhsKCWRldmljZV9pZBgBIAEoCVIIZGV2aWNlSWQSHQoKc2VhbGVkX2tleRgCIAEoDFIJc2VhbGVkS2V5Ij0KC0pv
+    aW5SZXF1ZXN0Ei4KBmRldmljZRgBIAEoCzIWLnNpY2tsZS5zeW5jLnYxLkRldmljZVIGZGV2aWNlIg4KDEpvaW5SZXNw
+    b25zZSIQCg5EZXZpY2VzUmVxdWVzdCJDCg9EZXZpY2VzUmVzcG9uc2USMAoHZGV2aWNlcxgBIAMoCzIWLnNpY2tsZS5z
+    eW5jLnYxLkRldmljZVIHZGV2aWNlcyIrCgxMZWF2ZVJlcXVlc3QSGwoJZGV2aWNlX2lkGAEgASgJUghkZXZpY2VJZCIP
+    Cg1MZWF2ZVJlc3BvbnNlIj8KC01vdmVSZXF1ZXN0EjAKB25vdGljZXMYASADKAsyFi5zaWNrbGUuc3luYy52MS5TZWFs
+    ZWRSB25vdGljZXMiDgoMTW92ZVJlc3BvbnNlIiwKDU5vdGljZVJlcXVlc3QSGwoJZGV2aWNlX2lkGAEgASgJUghkZXZp
+    Y2VJZCIvCg5Ob3RpY2VSZXNwb25zZRIdCgpzZWFsZWRfa2V5GAEgASgMUglzZWFsZWRLZXkiPAoLUHVzaFJlcXVlc3QS
+    LQoGZHJhZnRzGAEgAygLMhUuc2lja2xlLnN5bmMudjEuRHJhZnRSBmRyYWZ0cyIiCgxQdXNoUmVzcG9uc2USEgoEaGVh
+    ZBgBIAEoA1IEaGVhZCI5CgtQdWxsUmVxdWVzdBIUCgVhZnRlchgBIAEoA1IFYWZ0ZXISFAoFbGltaXQYAiABKAVSBWxp
+    bWl0IqIBCgxQdWxsUmVzcG9uc2USNAoIc25hcHNob3QYASABKAsyGC5zaWNrbGUuc3luYy52MS5TbmFwc2hvdFIIc25h
+    cHNob3QSMAoHY2hhbmdlcxgCIAMoCzIWLnNpY2tsZS5zeW5jLnYxLkNoYW5nZVIHY2hhbmdlcxISCgRoZWFkGAMgASgD
+    UgRoZWFkEhYKBnJvdGF0ZRgEIAEoCFIGcm90YXRlIiQKDFdhdGNoUmVxdWVzdBIUCgVhZnRlchgBIAEoA1IFYWZ0ZXIi
+    WQoNV2F0Y2hSZXNwb25zZRIwCgdjaGFuZ2VzGAEgAygLMhYuc2lja2xlLnN5bmMudjEuQ2hhbmdlUgdjaGFuZ2VzEhYK
+    BnJvdGF0ZRgCIAEoCFIGcm90YXRlIkYKDkNvbXBhY3RSZXF1ZXN0EjQKCHNuYXBzaG90GAEgASgLMhguc2lja2xlLnN5
+    bmMudjEuU25hcHNob3RSCHNuYXBzaG90IhEKD0NvbXBhY3RSZXNwb25zZSINCgtPcGVuUmVxdWVzdCJBCgxPcGVuUmVz
+    cG9uc2USEgoEc2xvdBgBIAEoCVIEc2xvdBIdCgpleHBpcmVzX21zGAIgASgDUglleHBpcmVzTXMiDgoMU2xvdHNSZXF1
+    ZXN0IiUKDVNsb3RzUmVzcG9uc2USFAoFc2xvdHMYASADKAlSBXNsb3RzIiIKDEtub2NrUmVxdWVzdBISCgRzbG90GAEg
+    ASgJUgRzbG90IikKDUtub2NrUmVzcG9uc2USGAoHYXR0ZW1wdBgBIAEoCVIHYXR0ZW1wdCJ/CgtTZW5kUmVxdWVzdBIS
+    CgRzbG90GAEgASgJUgRzbG90EhgKB2F0dGVtcHQYAiABKAlSB2F0dGVtcHQSKAoEcm9sZRgDIAEoDjIULnNpY2tsZS5z
+    eW5jLnYxLlJvbGVSBHJvbGUSGAoHcGF5bG9hZBgEIAEoDFIHcGF5bG9hZCIOCgxTZW5kUmVzcG9uc2UifgoOUmVjZWl2
+    ZVJlcXVlc3QSEgoEc2xvdBgBIAEoCVIEc2xvdBIYCgdhdHRlbXB0GAIgASgJUgdhdHRlbXB0EigKBHJvbGUYAyABKA4y
+    FC5zaWNrbGUuc3luYy52MS5Sb2xlUgRyb2xlEhQKBWFmdGVyGAQgASgFUgVhZnRlciItCg9SZWNlaXZlUmVzcG9uc2US
+    GgoIcGF5bG9hZHMYASADKAxSCHBheWxvYWRzKj4KBFJvbGUSFAoQUk9MRV9VTlNQRUNJRklFRBAAEg8KC1JPTEVfT1BF
+    TkVSEAESDwoLUk9MRV9KT0lORVIQAmIGcHJvdG8z
+    """,
+  imports = []
+)

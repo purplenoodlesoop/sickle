@@ -1,0 +1,233 @@
+import Ledger
+import Lib.Http (Credentials)
+import Lib.Ip (Endpoint)
+import Lib.Protobuf (Message)
+import Lib.Rpc (Calling, RpcError, Status, Unary)
+import Lib.Rpc.Client (Connection, Destination, Options, Security, Target)
+import Lib.Rpc.Server (Listen)
+import Lib.Sqlite
+import Service
+import Sickle.Sync.V1.Sync as Wire (WatchResponse)
+import Std.Array
+import Std.Bytes (Bytes)
+import Std.Chan (Chan)
+import Std.Log (LogLevel)
+import Std.Random
+import Std.String
+import Std.Task
+import Std.Time (Duration)
+
+// A device of a group, or one that is not linked.
+type _Caller(Connection connection, Options options)
+
+a _ask[Calling, Message<q>, Message<a>](_Caller caller, Unary<q, a> method, q request) {
+  caller.connection.call(method, request, caller.options)
+}
+
+_Caller _of(_Caller caller, String group) {
+  token = secret(group.repeat(64))
+  _Caller(...caller, options = Http.with(caller.options, Http.authorization, Bearer(token)))
+}
+
+// Runs the action beside a relay that keeps its things in memory.
+_relayed[Go, Async, Test](fn[Go, Async, Test, Fail<RpcError>](_Caller) action) {
+  _relayedWith(Time.minutes(1), action)
+}
+
+_relayedWith[Go, Async, Test](
+  Duration patience,
+  fn[Go, Async, Test, Fail<RpcError>](_Caller) action
+) {
+  result = try(() -> mapError(Sqlite.errorMessage, () -> mapError(Rpc.errorMessage, () -> {
+    with Log.run(LogError)
+    with Time.runClock()
+    with Random.run()
+    with Sqlite.inMemory(Ledger.schema)
+    with Service.remembering()
+    with address = Server.serve(Plain(_anyPort), Server.usual, Service.routes(patience))
+    with connection = Target(to = At(address), security = Plaintext).connect()
+    action(_Caller(connection, options = Client.usual))
+  })))
+  Test.assertEqual(Ok(()), result)
+}
+
+Endpoint _anyPort = match Ip.parseEndpoint("127.0.0.1:0") {
+  Some(endpoint) -> endpoint,
+  None -> unreachable("an address")
+}
+
+Wire.Device _named(String id) {
+  Wire.Device(
+    id,
+    publicKey = Bytes.fromString("key"),
+    sealedName = Bytes.fromString("name"),
+    lastSeenMs = 0
+  )
+}
+
+_Caller _joined[Calling](_Caller caller, String id) {
+  _ = caller._ask(Wire.syncJoin, Wire.JoinRequest(device = Some(_named(id))))
+  caller
+}
+
+Array<Wire.Draft> _drafts(Int first, Int last) {
+  Array.range(first, last + 1).map((number) ->
+    Wire.Draft(id = "${number}", sealed = Bytes.fromString("${number}"))
+  )
+}
+
+Int _push[Calling](_Caller caller, Int first, Int last) {
+  caller._ask(Wire.syncPush, Wire.PushRequest(drafts = _drafts(first, last))).head
+}
+
+Array<(Int, String)> _numbered(Array<Wire.Change> changes) {
+  changes.map((change) -> (change.seq, change.id))
+}
+
+changesComeBackInOrderOnce[Test, Go, Async]() {
+  with caller = _relayed()
+  mac = caller._of("b")._joined("mac")
+  Test.assertEqual((2, 3), (mac._push(1, 2), mac._push(2, 3)))
+  pulled = mac._ask(Wire.syncPull, Wire.PullRequest(after = 1, limit = 0))
+  Test.assertEqual([(2, "2"), (3, "3")], _numbered(pulled.changes))
+  Test.assertEqual(3, pulled.head)
+  first = mac._ask(Wire.syncPull, Wire.PullRequest(after = 0, limit = 1))
+  Test.assertEqual([(1, "1")], _numbered(first.changes))
+}
+
+aSnapshotReplacesTheChangesBeforeIt[Test, Go, Async]() {
+  with caller = _relayed()
+  mac = caller._of("b")._joined("mac")
+  _ = mac._push(1, 4)
+  compact = (Int seq) ->
+    try(() -> {
+      snapshot = Wire.Snapshot(seq, sealed = Bytes.fromString("state"))
+      mac._ask(Wire.syncCompact, Wire.CompactRequest(snapshot = Some(snapshot)))
+    }).toOption() !=
+    None
+  Test.assertEqual([True, False, False], [3, 3, 5].map(compact))
+  pulled = mac._ask(Wire.syncPull, Wire.PullRequest(after = 0, limit = 0))
+  Test.assertEqual(Some(3), pulled.snapshot.map((snapshot) -> snapshot.seq))
+  Test.assertEqual([(4, "4")], _numbered(pulled.changes))
+  caughtUp = mac._ask(Wire.syncPull, Wire.PullRequest(after = 3, limit = 0))
+  Test.assertEqual(None, caughtUp.snapshot)
+}
+
+aMovedGroupRefusesAndLeavesNotices[Test, Go, Async]() {
+  with caller = _relayed()
+  mac = caller._of("b")._joined("mac")
+  notice = Wire.Sealed(deviceId = "phone", sealedKey = Bytes.fromString("key"))
+  _ = mac._ask(Wire.syncMove, Wire.MoveRequest(notices = [notice]))
+  Test.assertEqual(
+    Err(RpcError(status = FailedPrecondition, message = "moved")),
+    try(() -> mac._push(1, 1))
+  )
+  left = mac._ask(Wire.syncNotice, Wire.NoticeRequest(deviceId = "phone"))
+  Test.assertEqual(Bytes.fromString("key"), left.sealedKey)
+  Test.assertEqual(
+    Err(RpcError(status = NotFound, message = "no notice for this device")),
+    try(() -> mac._ask(Wire.syncNotice, Wire.NoticeRequest(deviceId = "tablet")))
+  )
+}
+
+aDeviceThatLeavesAsksForANewKey[Test, Go, Async]() {
+  with caller = _relayed()
+  mac = caller._of("b")._joined("mac")._joined("phone")
+  _ = mac._ask(Wire.syncLeave, Wire.LeaveRequest(deviceId = "phone"))
+  devices = mac._ask(Wire.syncDevices, Wire.DevicesRequest).devices
+  Test.assertEqual(["mac"], devices.map((device) -> device.id))
+  Test.assert(devices.all((device) -> device.lastSeenMs > 0))
+  Test.assert(mac._ask(Wire.syncPull, Wire.PullRequest(after = 0, limit = 0)).rotate)
+}
+
+groupsSeeNothingOfEachOther[Test, Go, Async]() {
+  with caller = _relayed()
+  _ = caller._of("b")._joined("mac")._push(1, 2)
+  other = caller._of("c")
+  Test.assertEqual(
+    Err(RpcError(status = NotFound, message = "no such sync group")),
+    try(() -> other._ask(Wire.syncDevices, Wire.DevicesRequest))
+  )
+  Test.assertEqual(
+    [],
+    other._joined("mac")._ask(Wire.syncPull, Wire.PullRequest(after = 0, limit = 0)).changes
+  )
+}
+
+nobodyWithoutAGroupIsAnswered[Test, Go, Async]() {
+  with caller = _relayed()
+  refused = Err(RpcError(status = Unauthenticated, message = "link this device first"))
+  Test.assertEqual(refused, try(() -> caller._joined("mac")).map((_) -> ()))
+  Test.assertEqual(refused, try(() -> caller._of("G")._joined("mac")).map((_) -> ()))
+  Test.assertEqual(refused, try(() -> caller._push(1, 1)).map((_) -> ()))
+}
+
+whoeverWatchesHearsAtOnceAndOfEveryChange[Test, Go, Async]() {
+  with caller = _relayed()
+  mac = caller._of("b")._joined("mac")
+  Test.assertEqual([[], [(1, "1")]], mac._heard(2, () -> { _ = mac._push(1, 1) }))
+}
+
+whoeverWatchesHearsNowAndThenWithoutNews[Test, Go, Async]() {
+  with caller = _relayedWith(Time.milliseconds(1))
+  mac = caller._of("b")._joined("mac")
+  Test.assertEqual([[], [], []], mac._heard(3, () -> ()))
+}
+
+// The first changes that the group's watcher is told of. The action runs after the very first.
+Array<Array<(Int, String)>> _heard[Calling](_Caller caller, Int count, fn[Calling]() action) {
+  told = Chan.make(0)
+  watch = () -> caller.connection.receive(
+    Wire.syncWatch,
+    Wire.WatchRequest(after = 0),
+    caller.options,
+    (WatchResponse message) -> told.send(_numbered(message.changes))
+  )
+  Task.race(
+    () -> {
+      watch()
+      []
+    },
+    () -> Array.range(0, count).flatMap((index) -> {
+      heard = told.receive()
+      if index == 0 { action() }
+      heard.fold([], (_, changes) -> [changes])
+    })
+  )
+}
+
+aCodeLinksADevice[Test, Go, Async]() {
+  with caller = _relayed()
+  mac = caller._of("b")._joined("mac")
+  slot = mac._ask(Wire.syncOpen, Wire.OpenRequest).slot
+  Test.assertEqual([slot], caller._ask(Wire.syncSlots, Wire.SlotsRequest).slots)
+  attempt = caller._ask(Wire.syncKnock, Wire.KnockRequest(slot)).attempt
+  say = (_Caller who, Wire.Role role, String text) ->
+    who._ask(Wire.syncSend, Wire.SendRequest(slot, attempt, role, payload = Bytes.fromString(text)))
+  hear = (_Caller who, Wire.Role role) ->
+    who._ask(Wire.syncReceive, Wire.ReceiveRequest(slot, attempt, role, after = 0)).payloads
+  _ = say(mac, Wire.RoleOpener, "from the mac")
+  _ = say(caller, Wire.RoleJoiner, "from the phone")
+  Test.assertEqual([Bytes.fromString("from the mac")], hear(caller, Wire.RoleJoiner))
+  Test.assertEqual([Bytes.fromString("from the phone")], hear(mac, Wire.RoleOpener))
+  refusal = (fn[Calling]() action) -> match try(action) {
+    Ok(_) -> None,
+    Err(error) -> Some(error.status)
+  }
+  Test.assertEqual(
+    Some(PermissionDenied),
+    refusal(() -> { _ = say(caller._of("c"), Wire.RoleOpener, "let me in") })
+  )
+  Test.assertEqual(
+    Some(Unauthenticated),
+    refusal(() -> { _ = say(caller, Wire.RoleOpener, "let me in") })
+  )
+  Test.assertEqual(
+    Some(InvalidArgument),
+    refusal(() -> { _ = say(caller, Wire.RoleUnspecified, "who am I") })
+  )
+  Test.assertEqual(
+    Some(InvalidArgument),
+    refusal(() -> { _ = say(caller, Wire.RoleJoiner, "a".repeat(4097)) })
+  )
+}

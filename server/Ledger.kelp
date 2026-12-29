@@ -1,0 +1,171 @@
+/// What the relay keeps of each group: its devices, the sealed changes in the order in which they
+/// came, the latest sealed snapshot of what they come to, and, once the group has moved on to
+/// another key, that key sealed for each device that stays.
+
+import Ids (DeviceId, GroupId)
+import Lib.Sqlite (Condition, Schema, SqliteError, Stored, Table)
+import Std.Array
+import Std.Bytes (Bytes)
+import Std.Int
+import Std.Set
+
+/// `rotate` asks the group for a new key, since a device has left that knows this one.
+type Group(GroupId id, Int headSeq, Bool closed, Bool rotate)
+
+/// `lastSeen` is in milliseconds since 1970, as it goes to the devices.
+type Device(GroupId groupId, DeviceId id, Bytes publicKey, Bytes sealedName, Int lastSeen)
+
+type Change(GroupId groupId, Int seq, String changeId, Bytes sealed)
+
+type Snapshot(GroupId groupId, Int seq, Bytes sealed)
+
+type Notice(GroupId groupId, DeviceId deviceId, Bytes sealedKey)
+
+/// Why the ledger does not do what it is asked.
+type Refusal =
+  | NoSuchGroup
+  /// The group has another key now.
+  | GroupMoved
+  | NoNotice
+  /// The snapshot is of changes that never came, or no newer than the one there is.
+  | SnapshotOutOfOrder
+
+/// What a device needs to catch up: the snapshot when it is newer than what the device has, and the
+/// changes after it.
+type Pulled(Option<Snapshot> snapshot, Array<Change> changes, Int head, Bool rotate)
+
+type Kept = [Stored, Fail<Refusal>]
+
+Table<GroupId, Group> _groups = Sqlite.table("groups", (group) -> group.id)
+
+Table<(GroupId, DeviceId), Device> _devices =
+  Sqlite.table("devices", (device) -> Sqlite.both(device.groupId, device.id))
+
+Table<(GroupId, Int), Change> _changes =
+  Sqlite.table("changes", (change) -> Sqlite.both(change.groupId, change.seq))
+
+Table<GroupId, Snapshot> _snapshots = Sqlite.table("snapshots", (snapshot) -> snapshot.groupId)
+
+Table<(GroupId, DeviceId), Notice> _notices =
+  Sqlite.table("notices", (notice) -> Sqlite.both(notice.groupId, notice.deviceId))
+
+/// The tables of the file.
+Schema schema = Sqlite.schema((_groups, _devices, _changes, _snapshots, _notices))
+
+/// Adds the device, or writes it anew. The first device of a group makes the group.
+join[Kept](Device device) {
+  Sqlite.transaction(() -> {
+    match _groups.get(device.groupId) {
+      Some(group) -> if group.closed { fail(GroupMoved) },
+      None ->
+        _groups.insert(Group(id = device.groupId, headSeq = 0, closed = False, rotate = False))
+    }
+    _devices.put(device)
+  })
+}
+
+Array<Device> devices[Kept](GroupId group) {
+  Sqlite.transaction(() -> {
+    _ = _open(group)
+    _devices.where((device) -> device.groupId.is(group)).all()
+  })
+}
+
+/// Takes the device out, and asks the others for a new key.
+leave[Kept](GroupId group, DeviceId device) {
+  Sqlite.transaction(() -> {
+    _ = _open(group)
+    _ = _devices.at((group, device)).delete()
+    _ = _groups.at(group).change((one) -> [one.rotate.set(True)])
+  })
+}
+
+/// Closes the group and forgets what it held. What stays is its next key, sealed for each device.
+move[Kept](GroupId group, Array<Notice> notices) {
+  Sqlite.transaction(() -> {
+    _ = _open(group)
+    notices.forEach((notice) -> _notices.insert(notice))
+    _ = _changes.where((change) -> change.groupId.is(group)).delete()
+    _ = _snapshots.at(group).delete()
+    _ = _groups.at(group).change((one) -> [one.closed.set(True)])
+  })
+}
+
+/// What was left for a device when its group moved on.
+Bytes notice[Kept](GroupId group, DeviceId device) {
+  _notices.get((group, device)).orFail(NoNotice).sealedKey
+}
+
+/// Numbers the changes that are not there yet and keeps them. Gives the number of the last one.
+Int push[Kept](GroupId id, Array<(String changeId, Bytes sealed)> drafts) {
+  Sqlite.transaction(() -> {
+    group = _open(id)
+    names = drafts.map((draft) -> draft.changeId)
+    known = _changes
+      .where((change) -> All([change.groupId.is(id), change.changeId.isIn(names)]))
+      .pick((change) -> change.changeId)
+      .all()
+    seen = Set.fromArray(known)
+    fresh = drafts.filter((draft) -> !seen.contains(draft.changeId))
+    fresh
+      .indexed()
+      .forEach(((index, draft)) -> _changes.insert(Change(
+        groupId = id,
+        seq = group.headSeq + index + 1,
+        changeId = draft.changeId,
+        sealed = draft.sealed
+      )))
+    head = group.headSeq + fresh.length()
+    _ = _groups.at(id).change((one) -> [one.headSeq.set(head)])
+    head
+  })
+}
+
+/// What came after this number, so many changes at most.
+Pulled pull[Kept](GroupId id, Int after, Int limit) {
+  Sqlite.transaction(() -> {
+    group = _open(id)
+    snapshot = match _snapshots.get(id) {
+      Some(latest) if latest.seq > after -> Some(latest),
+      else -> None
+    }
+    start = snapshot.map((latest) -> latest.seq).getOr(after)
+    changes = _changes
+      .where((change) -> All([change.groupId.is(id), change.seq.isAbove(start)]))
+      .take(limit)
+      .all()
+    Pulled(snapshot, changes, head = group.headSeq, rotate = group.rotate)
+  })
+}
+
+/// Puts the snapshot in place of the changes up to its number.
+compact[Kept](Snapshot snapshot) {
+  id = snapshot.groupId
+  Sqlite.transaction(() -> {
+    group = _open(id)
+    if !follows(snapshot.seq, group.headSeq, _snapshots.get(id).map((latest) -> latest.seq)) {
+      fail(SnapshotOutOfOrder)
+    }
+    _snapshots.put(snapshot)
+    _ = _changes
+      .where((change) -> All([change.groupId.is(id), change.seq.isAtMost(snapshot.seq)]))
+      .delete()
+  })
+}
+
+/// Whether a snapshot of this number may come after the latest one: it holds more than that, and
+/// nothing that has not come yet.
+Bool follows(Int proposed, Int head, Option<Int> latest) {
+  proposed <= head && latest.all((seq) -> seq < proposed)
+}
+
+/// Notes when a device was last heard of. One that has left stays away.
+seen[Stored](GroupId group, DeviceId device, Int at) {
+  _ = _devices.at((group, device)).change((one) -> [one.lastSeen.set(at)])
+}
+
+Group _open[Kept](GroupId id) {
+  group = _groups.get(id).orFail(NoSuchGroup)
+  if group.closed { fail(GroupMoved) }
+  group
+}

@@ -1,0 +1,43 @@
+/// Who talks to the relay: a group of devices, and a device in it.
+
+import Lib.Sqlite (Storable)
+import Std.Array
+import Std.String
+
+/// The name of a group, 64 digits of hexadecimal in small letters. It follows from the group's key,
+/// and whoever says it is in the group.
+opaque type GroupId(String)
+
+/// The name that a device gives itself.
+type DeviceId(String)
+
+instance Eq<GroupId>
+
+instance Hash<GroupId>
+
+instance Storable<GroupId>
+
+Option<GroupId> parseGroup(String text) {
+  isHex = (Char one) -> one >= '0' && one <= '9' || one >= 'a' && one <= 'f'
+  if text.length() == 64 && text.toArray().all(isHex) { Some(GroupId(text)) } else { None }
+}
+
+/// Whether a device may join by this name: up to 64 characters.
+Bool isProper(DeviceId device) {
+  DeviceId(text) = device
+  text != "" && text.length() <= 64
+}
+
+groupsHaveNamesOfOneShape[Test]() {
+  ["a".repeat(64), "0123456789abcdef".repeat(4)].forEach((text) ->
+    Test.assert(parseGroup(text) != None)
+  )
+  ["", "a".repeat(63), "a".repeat(65), "A".repeat(64), "g".repeat(64)].forEach((text) ->
+    Test.assertEqual(None, parseGroup(text))
+  )
+}
+
+devicesHaveShortNames[Test]() {
+  Test.assert(isProper(DeviceId("é".repeat(64))))
+  Test.assert(!isProper(DeviceId("")) && !isProper(DeviceId("a".repeat(65))))
+}

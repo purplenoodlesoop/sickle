@@ -1,0 +1,50 @@
+{
+  "date": "2026-10-24",
+  "machine": "Apple M1 Pro",
+  "macos": "26.3",
+  "settle_seconds": 20,
+  "samples": 6,
+  "sample_seconds": 5,
+  "power": "not measured: powermetrics needs root",
+  "latency": "not measured: no input automation",
+  "scenarios": {
+    "page": {
+      "tabs": 1,
+      "sickle": {
+        "processes": 5,
+        "cpu_percent_mean": 0.17,
+        "cpu_percent_max": 1.0,
+        "footprint_mb": 231.0,
+        "cold_launch_seconds": 0.87,
+        "windows": 1
+      },
+      "safari": {
+        "processes": 9,
+        "cpu_percent_mean": 0.07,
+        "cpu_percent_max": 0.2,
+        "footprint_mb": 645.4,
+        "cold_launch_seconds": 1.41,
+        "windows": 1
+      }
+    },
+    "session": {
+      "tabs": 5,
+      "sickle": {
+        "processes": 5,
+        "cpu_percent_mean": 0.45,
+        "cpu_percent_max": 2.3,
+        "footprint_mb": 592.0,
+        "cold_launch_seconds": 0.87,
+        "windows": 1
+      },
+      "safari": {
+        "processes": 15,
+        "cpu_percent_mean": 3.95,
+        "cpu_percent_max": 9.5,
+        "footprint_mb": 2622.7,
+        "cold_launch_seconds": 1.43,
+        "windows": 1
+      }
+    }
+  }
+}

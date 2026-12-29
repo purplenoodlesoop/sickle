@@ -1,0 +1,72 @@
+import Ids (DeviceId, GroupId)
+import Ledger (Device, Refusal, Snapshot)
+import Lib.Sqlite (SqliteError)
+import Std.Array
+import Std.Bytes (Bytes)
+import Std.File
+import Std.Process
+import Std.String
+import Std.Test
+
+GroupId _group(String digit) {
+  match Ids.parseGroup(digit.repeat(64)) {
+    Some(group) -> group,
+    None -> unreachable(digit)
+  }
+}
+
+aSnapshotHoldsMoreThanTheLastAndNothingThatIsToCome[Test]() {
+  Test.forAll((((Int, Int), Option<Int>) all) -> {
+    ((proposed, head), latest) = all
+    isNewer = match latest {
+      Some(seq) -> proposed > seq,
+      None -> True
+    }
+    Test.assertEqual(proposed <= head && isNewer, Ledger.follows(proposed, head, latest))
+  })
+}
+
+theDatabaseOfAnEarlierRelayIsTakenOver[Test, Go, Async]() {
+  files = Process.variable("KELP_TEST_FILES").getOr("")
+  result = try(() -> mapError(File.errorMessage, () -> mapError(Sqlite.errorMessage, () -> {
+    with folder = File.temporary()
+    path = "${folder}/sync.sqlite"
+    File.writeBytes(path, File.readBytes("${files}/before"))
+    _takenOver(path)
+  })))
+  Test.assertEqual(Ok(()), result)
+}
+
+_takenOver[Test, Go, Async, Fail<SqliteError>](String path) {
+  // Twice, since the first one may have changed something.
+  [5, 6].forEach((head) -> {
+    with Sqlite.open(path, Ledger.schema)
+    result = try(() -> {
+      pulled = Ledger.pull(_group("a"), 0, 200)
+      Test.assertEqual(head, pulled.head)
+      Test.assertEqual(
+        Some(Snapshot(groupId = _group("a"), seq = 3, sealed = Bytes.fromString("state"))),
+        pulled.snapshot
+      )
+      Test.assertEqual(
+        ["four", "five", "six"].slice(0, head - 3),
+        pulled.changes.map((change) -> change.changeId)
+      )
+      names = Ledger.devices(_group("a")).map((device) -> device.sealedName)
+      Test.assertEqual(["name-mac", "name-phone"].map(Bytes.fromString), names)
+      Test.assert(Ledger.pull(_group("b"), 0, 200).rotate)
+      Test.assertEqual(Bytes.fromString("next"), Ledger.notice(_group("c"), DeviceId("phone")))
+      empty = Bytes.fromString("")
+      Ledger.join(Device(
+        groupId = _group("d"),
+        id = DeviceId("mac"),
+        publicKey = empty,
+        sealedName = empty,
+        lastSeen = 1
+      ))
+      Test.assertEqual(6, Ledger.push(_group("a"), [(changeId = "six", sealed = empty)]))
+    })
+    Test.assertEqual(Ok(()), result)
+    Test.assertEqual(Err(GroupMoved), try(() -> Ledger.push(_group("c"), [])))
+  })
+}

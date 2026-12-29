@@ -1,0 +1,29 @@
+name: shell
+description: The shell of Sickle, its sidebar, Command Bar and settings, embedded in the macOS app.
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ^3.11.4
+
+dependencies:
+  caffeine: ^6.0.0
+  fast_immutable_collections: ^12.0.0
+  flutter:
+    sdk: flutter
+  flutter_caffeine: ^6.0.0
+  freezed_annotation: ^3.1.0
+  sickle_core:
+    path: ../core
+  qr_flutter: ^4.1.0
+
+dev_dependencies:
+  ai_dart_linter: ^0.1.0
+  build_runner: ^2.17.1
+  flutter_test:
+    sdk: flutter
+  freezed: ^4.0.3
+  pigeon: ^29.0.11
+
+flutter:
+  uses-material-design: true

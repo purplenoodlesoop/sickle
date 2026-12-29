@@ -1,0 +1,70 @@
+import Ids (GroupId)
+import Linking (Attempt, Refusal, Role, SlotId, Slots)
+import Std.Array
+import Std.Bytes (Bytes)
+import Std.Test
+import Std.Time (Instant)
+
+Instant _start = Time.fromUnix(0)
+
+SlotId _slot = SlotId("slot")
+
+GroupId _group = match Ids.parseGroup("a".repeat(64)) {
+  Some(group) -> group,
+  None -> unreachable("a group")
+}
+
+Slots _opened = {
+  Slots none = Empty.empty()
+  (_, slots) = none.open(_start, _slot, _group)
+  slots
+}
+
+aSlotTakesThreeKnocks[Test]() {
+  knocks = (Int count) -> try(() -> {
+    _ = Array.range(0, count).fold(_opened, (slots, _) -> {
+      (_, next) = slots.knock(_start, _slot)
+      next
+    })
+  })
+  Test.assertEqual([Ok(()), Ok(()), Ok(()), Err(Exhausted)], [1, 2, 3, 4].map(knocks))
+}
+
+aSlotIsOpenForTwoMinutes[Test]() {
+  Test.forAllOf(Test.between(0, 240_000), (Int at) -> {
+    now = _start.add(Time.milliseconds(at))
+    isOpen = at < 120_000
+    knocked = try(() -> _opened.knock(now, _slot)).map(((attempt, _)) -> attempt)
+    Test.assertEqual(if isOpen { Ok(Attempt("1")) } else { Err(Expired) }, knocked)
+    Test.assertEqual(if isOpen { [_slot] } else { [] }, _opened.ids(now))
+  })
+}
+
+eachSideReadsWhatTheOtherSaid[Test]() {
+  said = (Array<Int> numbers) -> numbers.map((number) -> Bytes.fromString("${number}"))
+  Test.forAll(((Array<Int>, Array<Int>, Int) all) -> {
+    (first, second, skipped) = all
+    opener = said(first.slice(0, 8))
+    joiner = said(second.slice(0, 8))
+    after = skipped.abs() % 9
+    heard = try(() -> {
+      (attempt, slots) = _opened.knock(_start, _slot)
+      from = (Slots before, Role role, Array<Bytes> payloads) ->
+        payloads.fold(before, (now, payload) -> now.send(_start, _slot, attempt, role, payload))
+      talked = from(from(slots, Opener, opener), Joiner, joiner)
+      hear = (Role role) -> talked.receive(_start, _slot, attempt, role, after)
+      (hear(Joiner), hear(Opener))
+    })
+    Test.assertEqual(Ok((opener.slice(after, 8), joiner.slice(after, 8))), heard)
+  })
+}
+
+oneSideSaysEightThingsAtMost[Test]() {
+  result = try(() -> {
+    (attempt, slots) = _opened.knock(_start, _slot)
+    Array.range(0, 9).fold(slots, (now, _) ->
+      now.send(_start, _slot, attempt, Opener, Empty.empty())
+    )
+  })
+  Test.assertEqual(Err(Overfull), result)
+}

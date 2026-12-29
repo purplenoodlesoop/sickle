@@ -1,0 +1,31 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push ends the run of a branch. Each commit of main has a run of its own, and waits for none.
+concurrency:
+  group: ci-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    uses: purplenoodlesoop/core-flake/.github/workflows/check.yml@3e5c912f41d931113b1e507e54f2029582bdcd0c
+    with:
+      parts: '["dart", "machines", "rest"]'
+
+  # The Mac app is built with this Xcode, which a runner for macOS 26 doesn't have.
+  mac:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31
+      - run: nix build --accept-flake-config -L --no-link .#checks.aarch64-darwin.swift-lint
+      - run: nix run --accept-flake-config .#swift-test

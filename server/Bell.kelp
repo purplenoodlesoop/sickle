@@ -1,0 +1,46 @@
+/// Wakes those who watch a group when something in it has changed.
+
+import Ids (GroupId)
+import Std.Chan (Chan)
+import Std.Map (Map)
+import Std.Time
+
+/// A channel for each group that is watched. It is closed when the group has news, and the next to
+/// watch gets a new one.
+opaque type Bell(Map<GroupId, Chan<()>> all)
+
+instance Empty<Bell> {
+  empty() { Bell(all = Empty.empty()) }
+}
+
+/// Closes when the group is rung for from now on.
+Chan<()> listen[Async, State<Bell>](GroupId group) {
+  new = Chan.make(0)
+  State.modify((Bell bell) -> match bell.all.get(group) {
+    Some(channel) -> (channel, bell),
+    None -> (new, Bell(all = bell.all.insert(group, new)))
+  })
+}
+
+ring[Async, State<Bell>](GroupId group) {
+  listened = State.modify((Bell bell) -> (bell.all.get(group), Bell(all = bell.all.remove(group))))
+  listened.forEach((channel) -> channel.close())
+}
+
+everyoneWhoListensHearsIt[Test, Async]() {
+  group = match Ids.parseGroup("a".repeat(64)) {
+    Some(id) -> id,
+    None -> unreachable("a group")
+  }
+  _ = runState(Empty.empty(), () -> {
+    first = listen(group)
+    second = listen(group)
+    ring(group)
+    Test.assertEqual((None, None), (first.receive(), second.receive()))
+    // What came before does not wake the next.
+    later = listen(group)
+    Test.assert(
+      Chan.select([later.onReceive((_) -> False), Chan.onTimeout(Time.seconds(0), () -> True)])
+    )
+  })
+}

@@ -1,0 +1,132 @@
+/// How a new device gets the group's key from one that has it, by a code that a person types. The one
+/// that has it opens a slot, the other knocks, and what they say to each other through the slot is
+/// sealed with the code, which the relay never sees. Three knocks and two minutes are all there is, so
+/// that nobody can try the codes one after another.
+
+import Ids (GroupId)
+import Std.Array
+import Std.Bytes (Bytes)
+import Std.Map (Map)
+import Std.Time (Duration, Instant)
+
+type SlotId(String)
+
+/// The number of a knock, `"1"` for the first.
+type Attempt(String)
+
+type Role =
+  /// The device that has the key.
+  | Opener
+  /// The one that wants it.
+  | Joiner
+
+/// All that are open.
+opaque type Slots(Map<SlotId, _Slot> all)
+
+type _Slot(GroupId group, Instant expires, Map<Attempt, _Talk> talks)
+
+type _Talk(Array<Bytes> fromOpener, Array<Bytes> fromJoiner)
+
+/// Why nothing comes of it.
+type Refusal =
+  /// There is no such slot, or no longer.
+  | Expired
+  /// The slot has been knocked at too often.
+  | Exhausted
+  | NoAttempt
+  /// One side has said too much.
+  | Overfull
+
+Duration life = Time.minutes(2)
+
+Int mostAttempts = 3
+
+Int mostMessages = 8
+
+instance Empty<Slots> {
+  empty() { Slots(all = Empty.empty()) }
+}
+
+/// Opens a slot, and says until when.
+(Instant, Slots) open(Slots slots, Instant now, SlotId id, GroupId group) {
+  expires = now.add(life)
+  slot = _Slot(group, expires, talks = Empty.empty())
+  (expires, Slots(all = slots._live(now).insert(id, slot)))
+}
+
+Array<SlotId> ids(Slots slots, Instant now) {
+  slots._live(now).keys()
+}
+
+/// Whose slot it is.
+GroupId groupOf[Fail<Refusal>](Slots slots, Instant now, SlotId id) {
+  slots._at(now, id).group
+}
+
+/// Begins a talk through the slot.
+(Attempt, Slots) knock[Fail<Refusal>](Slots slots, Instant now, SlotId id) {
+  slot = slots._at(now, id)
+  if slot.talks.length() >= mostAttempts { fail(Exhausted) }
+  attempt = Attempt("${slot.talks.length() + 1}")
+  (attempt, slots._heard(now, id, slot, attempt, _Talk(fromOpener = [], fromJoiner = [])))
+}
+
+/// Says something to the other side.
+Slots send[Fail<Refusal>](
+  Slots slots,
+  Instant now,
+  SlotId id,
+  Attempt attempt,
+  Role role,
+  Bytes payload
+) {
+  slot = slots._at(now, id)
+  talk = slot.talks.get(attempt).orFail(NoAttempt)
+  if talk._from(role).length() >= mostMessages { fail(Overfull) }
+  next = match role {
+    Opener -> _Talk(...talk, fromOpener = talk.fromOpener ++ [payload]),
+    Joiner -> _Talk(...talk, fromJoiner = talk.fromJoiner ++ [payload])
+  }
+  slots._heard(now, id, slot, attempt, next)
+}
+
+/// What the other side has said, without the first so many.
+Array<Bytes> receive[Fail<Refusal>](
+  Slots slots,
+  Instant now,
+  SlotId id,
+  Attempt attempt,
+  Role role,
+  Int after
+) {
+  talk = slots._at(now, id).talks.get(attempt).orFail(NoAttempt)
+  said = talk._from(role._other())
+  said.slice(after, said.length())
+}
+
+Map<SlotId, _Slot> _live(Slots slots, Instant now) {
+  slots.all.filter((_, slot) -> now < slot.expires)
+}
+
+_Slot _at[Fail<Refusal>](Slots slots, Instant now, SlotId id) {
+  slots._live(now).get(id).orFail(Expired)
+}
+
+Slots _heard(Slots slots, Instant now, SlotId id, _Slot slot, Attempt attempt, _Talk talk) {
+  next = _Slot(...slot, talks = slot.talks.insert(attempt, talk))
+  Slots(all = slots._live(now).insert(id, next))
+}
+
+Array<Bytes> _from(_Talk talk, Role role) {
+  match role {
+    Opener -> talk.fromOpener,
+    Joiner -> talk.fromJoiner
+  }
+}
+
+Role _other(Role role) {
+  match role {
+    Opener -> Joiner,
+    Joiner -> Opener
+  }
+}

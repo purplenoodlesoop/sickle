@@ -1,0 +1,61 @@
+import WebKit
+
+extension TabHost {
+    func observe() {
+        observations = [
+            webView.observe(\.title) { [weak self] view, _ in
+                guard let self else { return }
+                MainActor.assumeIsolated {
+                    self.store.dispatch(.tab(.titled(self.id, view.title ?? "")))
+                    self.tabChanged(self, .title)
+                }
+            },
+            webView.observe(\.url) { [weak self] view, _ in
+                guard let self, let url = view.url else { return }
+                MainActor.assumeIsolated {
+                    self.store.dispatch(.tab(.navigated(
+                        self.id,
+                        url: url,
+                        title: view.title ?? ""
+                    )))
+                    self.tabChanged(self, .URL)
+                    self.applyZoom(for: url)
+                }
+            },
+            webView.observe(\.isLoading) { [weak self] view, _ in
+                guard let self else { return }
+                MainActor.assumeIsolated {
+                    self.loading = view.isLoading
+                    self.loadingChanged(self)
+                    self.tabChanged(self, .loading)
+                }
+            },
+            webView.observe(\.isHidden) { [weak self] view, _ in
+                guard let self else { return }
+                MainActor.assumeIsolated {
+                    guard !view.isHidden, self.crashed else { return }
+                    self.crashed = false
+                    view.reload()
+                }
+            },
+        ]
+    }
+
+    func applyZoom(for url: URL) {
+        guard let host = url.host(), host != zoomedHost else { return }
+        zoomedHost = host
+        let level = store.state.settings.sites.zoom(for: host)
+        if abs(webView.pageZoom - level) > 0.001 {
+            webView.pageZoom = level
+        }
+    }
+
+    func setZoom(_ level: Double) {
+        let clamped = min(max(level, 0.3), 3)
+        webView.pageZoom = clamped
+        if let host = webView.url?.host() {
+            store.dispatch(.settings(.zoom(host: host, level: clamped)))
+        }
+        tabChanged(self, .zoomFactor)
+    }
+}

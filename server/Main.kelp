@@ -1,0 +1,69 @@
+/// Sickle's sync relay. It stores and forwards what linked devices have sealed, and can read none of
+/// it.
+
+import Ledger
+import Lib.Flags (Command, Misuse)
+import Lib.Ip (Endpoint, Ip)
+import Lib.Rpc
+import Lib.Rpc.Server (Limits, Listen)
+import Lib.Sqlite
+import Service
+import Std.Log (Log, LogLevel)
+import Std.Process
+import Std.Random
+import Std.Task
+import Std.Time
+
+type Settings(Ip host, UInt16 port, String database)
+
+Command<Settings> _command = Flags.commandWith(
+  "sickle-sync-server",
+  "Sickle's sync relay.",
+  (Settings settings) -> settings,
+  (help) -> (
+    host = Flags.of("ADDRESS", "Address to listen on").or(_thisMachine),
+    port = Flags.about("Port to listen on").or(8650),
+    database = Flags.of("FILE", "SQLite file holding the sealed changes")
+  )
+)
+
+Ip _thisMachine = match Ip.parse("127.0.0.1") {
+  Some(ip) -> ip,
+  None -> unreachable("an address")
+}
+
+// A snapshot is one message, and may come over a slow line. Behind a proxy each device that watches
+// has a connection.
+Limits _limits = Limits(
+  ...Server.usual,
+  message = 64 * 1024 * 1024,
+  connections = 4096,
+  arrival = Time.minutes(5),
+  grace = Time.seconds(1)
+)
+
+main[Go, Async]() {
+  settings = _command.run()
+  with Log.run(LogInfo)
+  match _serve(settings) {
+    Fail.raise(error) -> abort _failed(Sqlite.errorMessage(error)),
+    Fail.raise(error) -> abort _failed(Rpc.errorMessage(error)),
+    else -> ()
+  }
+}
+
+_failed[Go, Log](String why) {
+  Log.error("the relay cannot run", [("why", why)])
+  Process.exit(1)
+}
+
+_serve[Rpc.Calling, Log, Fail<Sqlite.SqliteError>](Settings settings) {
+  with Time.runClock()
+  with Random.run()
+  with Sqlite.open(settings.database, Ledger.schema)
+  with Service.remembering()
+  endpoint = Endpoint(ip = settings.host, port = settings.port)
+  with _ = Server.serve(Plain(endpoint), _limits, Service.routes(Time.seconds(15)))
+  Log.info("listening", [("address", endpoint.show())])
+  Task.forever()
+}
