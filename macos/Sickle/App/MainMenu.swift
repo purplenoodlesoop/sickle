@@ -47,7 +47,8 @@ enum MainMenu {
         update.isHidden = true
         return submenu("Sickle", [
             update, command(.settings, overrides), nil,
-            command(.makeDefaultBrowser, overrides), nil,
+            command(.makeDefaultBrowser, overrides),
+            passwordApps(), nil,
             command(.clearSiteData, overrides), command(.clearAllData, overrides), nil,
             services, nil,
             NSMenuItem(
@@ -67,6 +68,13 @@ enum MainMenu {
                 keyEquivalent: "q"
             ),
         ], overrides: overrides)
+    }
+
+    private static func passwordApps() -> NSMenuItem {
+        NSMenuItem(
+            title: "Password Apps…", action: #selector(AppDelegate.showPasswordApps(_:)),
+            keyEquivalent: ""
+        )
     }
 
     private static func fileMenu(_ overrides: [String: KeyCombo]) -> NSMenuItem {

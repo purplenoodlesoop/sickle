@@ -56,6 +56,8 @@ extension TabHost: WKScriptMessageHandler {
             }
         case ScrollScript.handler:
             if let y = message.body as? Double { scrollY = y }
+        case SignInScript.handler:
+            signIn?.reported(message, by: self)
         case FormScript.handler:
             if let dirty = message.body as? Bool { holdingInput = dirty }
         case MediaScript.handler:

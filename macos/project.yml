@@ -83,6 +83,8 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.sickle
         PRODUCT_NAME: Sickle
+        # Writes the point of PasswordPoint.swift into the app, where macOS finds it.
+        EX_ENABLE_EXTENSION_POINT_GENERATION: YES
         COMBINE_HIDPI_IMAGES: YES
         LD_RUNPATH_SEARCH_PATHS:
           - $(inherited)

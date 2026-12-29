@@ -162,6 +162,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         context?.selfUpdate.restart()
     }
 
+    @objc func showPasswordApps(_: Any?) {
+        PasswordAppsWindow.show()
+    }
+
     @objc func newPrivateWindow(_: Any?) {
         context?.windows.openPrivate(url: nil)
     }

@@ -10,6 +10,7 @@
             prefix: String
         ) async {
             await pipExtras(in: window, context: context, prefix: prefix)
+            await signIn(window, context, prefix: prefix)
             if let text = environment[linkVariable] {
                 window.page.showLink(URL(string: text))
                 try? await Task.sleep(for: .milliseconds(300))

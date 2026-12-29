@@ -14,6 +14,8 @@ final class TabRegistry {
     let extensions: ExtensionStore
     let trust: SessionTrust
     let sessions: SessionStore
+    let passwords = PasswordApps()
+    private(set) lazy var signIn = SignIn(apps: passwords, trust: trust)
     let pool = WKProcessPool()
     var zapped: (TabHost, String) -> Void = { _, _ in }
     var translationBatch: (TabHost, Int, [String], Int) -> Void = { _, _, _, _ in }
@@ -47,6 +49,7 @@ final class TabRegistry {
         self.trust = trust
         self.sessions = sessions
         sessions.prune(keeping: store.state.tabIDs)
+        passwords.start()
         self.downloads = downloads
         self.boosts = boosts
         self.filters = filters
@@ -142,6 +145,7 @@ final class TabRegistry {
     }
 
     private func wire(_ host: TabHost) {
+        host.signIn = signIn
         host.mediaChanged = { [weak self] host in self?.mediaChanged(host) }
         host.progressReported = { [weak self] host, state in self?.progressReported(host, state) }
         host.loadingChanged = { [weak self] _ in self?.changed() }

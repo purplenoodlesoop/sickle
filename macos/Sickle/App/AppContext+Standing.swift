@@ -11,6 +11,8 @@ extension AppContext {
             busy: NSApp.modalWindow != nil
                 || !registry.playing.isEmpty
                 || pictureInPicture.isShowing
+                || registry.signIn.isBusy
+                || PasswordAppsWindow.isOpen
                 || windows.controllers.contains { $0.peek.isShowing }
                 || shown.contains {
                     $0.attachedSheet != nil || $0.isMiniaturized || $0.styleMask
@@ -26,6 +28,7 @@ extension AppContext {
 
     func wireStanding() {
         store.standing = { [weak self] in self?.standing }
+        registry.signIn.changed = { [weak self] in self?.standings.changed() }
         standings.changed()
     }
 

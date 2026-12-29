@@ -5,6 +5,8 @@ final class PageView: WKWebView {
     var openInBackground: (URL) -> Void = { _ in }
     var extensionMenuItems: () -> [NSMenuItem] = { [] }
     private var pointedLink: URL?
+    var usedAt: TimeInterval?
+    var lastClick: CGPoint?
 
     private static let linkAt = """
     ((x, y) => {
@@ -13,6 +15,16 @@ final class PageView: WKWebView {
       return link ? link.href : '';
     })
     """
+
+    override func mouseDown(with event: NSEvent) {
+        use(event)
+        super.mouseDown(with: event)
+    }
+
+    override func keyDown(with event: NSEvent) {
+        use(event)
+        super.keyDown(with: event)
+    }
 
     override func rightMouseDown(with event: NSEvent) {
         pointedLink = nil

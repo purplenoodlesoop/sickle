@@ -20,7 +20,7 @@ On the Mac, those that use what WebKit offers to extensions. They install from t
 ## What doesn’t it do?
 
 - Passkeys. Apple gives browsers a permission for them, which Sickle doesn’t have yet.
-- Keep your passwords. Use a password manager’s own app.
+- Keep your passwords. On the Mac, a password manager made for it can fill them in: [OwnSecret](https://github.com/purplenoodlesoop/ownsecret) can, once you allow it under Sickle → Password Apps…
 - Bring over bookmarks or tabs from another browser.
 - Warn you of fraudulent sites. That would mean asking somebody about the addresses you open.
 - Run on Windows, Linux or iPhone.

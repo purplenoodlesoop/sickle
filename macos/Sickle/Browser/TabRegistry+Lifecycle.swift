@@ -66,13 +66,14 @@ extension TabRegistry {
             extensions: forExtensions ? extensions.controller : nil,
             trust: trust
         )
+        host.signIn = signIn
         host.popup = { [weak self] configuration, _ in self?.popupWindow(configuration) }
         host.load(url)
         return host
     }
 
     func detached(configuration: WKWebViewConfiguration) -> TabHost {
-        TabHost(
+        let host = TabHost(
             id: .fresh(),
             configuration: Self.owned(configuration),
             url: nil,
@@ -83,5 +84,7 @@ extension TabRegistry {
             isPrivate: false,
             trust: trust
         )
+        host.signIn = signIn
+        return host
     }
 }

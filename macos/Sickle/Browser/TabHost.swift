@@ -38,6 +38,7 @@ final class TabHost: NSObject {
     var appliedLists: [WKContentRuleList] = []
     var observations: [NSKeyValueObservation] = []
     weak var opener: TabHost?
+    weak var signIn: SignIn?
     var translating = false {
         didSet { if translating != oldValue { loadingChanged(self) } }
     }
@@ -60,6 +61,7 @@ final class TabHost: NSObject {
 
     static let handlers = [
         MediaScript.handler, TranslateScript.handler, ScrollScript.handler, FormScript.handler,
+        SignInScript.handler,
     ]
 
     var audible: Bool { media.playing && !media.muted }
@@ -183,11 +185,13 @@ final class TabHost: NSObject {
         PageScripts.script(MediaScript.source, at: .atDocumentStart, mainFrameOnly: false),
         PageScripts.script(ScrollScript.source, at: .atDocumentStart, mainFrameOnly: true),
         PageScripts.script(FormScript.source, at: .atDocumentStart, mainFrameOnly: false),
+        PageScripts.script(SignInScript.source, at: .atDocumentStart, mainFrameOnly: false),
         PageScripts.script(StoreScript.source, at: .atDocumentEnd, mainFrameOnly: true),
         BoostScript.loader,
     ]
 
     func release() {
+        signIn?.closeOffer(of: self)
         webView.stopLoading()
         stopZapPicker()
         let controller = webView.configuration.userContentController
