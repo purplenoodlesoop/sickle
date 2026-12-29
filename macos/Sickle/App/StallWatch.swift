@@ -1,18 +1,21 @@
 import Foundation
 import os
 
-/// Logs, in the clear under the performance category, every moment the main thread
-/// answers late and every change in the Mac's thermal state, with Sickle's memory
-/// footprint. When the page and the sidebar both scroll badly for a while, the log
-/// then tells a busy main thread from a hot or memory-starved Mac.
+/// Logs, in the clear under the performance category, every change in the Mac's thermal
+/// state, with Sickle's memory footprint, and in a Debug build every moment the main
+/// thread answers late. When the page and the sidebar both scroll badly for a while, the
+/// log then tells a busy main thread from a hot or memory-starved Mac.
 final nonisolated class StallWatch: @unchecked Sendable {
     static let log = Logger(subsystem: "app.sickle", category: "performance")
 
-    /// How often the main thread is asked to answer, and how late counts as a stall.
-    static let interval: TimeInterval = 0.5
-    static let late: TimeInterval = 0.1
+    #if DEBUG
+        /// How often the main thread is asked to answer, and how late counts as a stall.
+        static let interval: TimeInterval = 0.5
+        static let late: TimeInterval = 0.1
 
-    private let queue = DispatchQueue(label: "app.sickle.stalls", qos: .utility)
+        private let queue = DispatchQueue(label: "app.sickle.stalls", qos: .utility)
+    #endif
+
     private var thermal: NSObjectProtocol?
 
     func start() {
@@ -23,27 +26,31 @@ final nonisolated class StallWatch: @unchecked Sendable {
             let memory = Self.footprint()
             Self.log.notice("thermal state \(state, privacy: .public), footprint \(memory) MB")
         }
-        probe()
+        #if DEBUG
+            probe()
+        #endif
     }
 
-    private func probe() {
-        queue.asyncAfter(deadline: .now() + Self.interval) { [self] in
-            let asked = Date()
-            DispatchQueue.main.async { [self] in
-                let waited = Date().timeIntervalSince(asked)
-                if waited >= Self.late {
-                    let millis = Int(waited * 1000)
-                    let state = Self.name(ProcessInfo.processInfo.thermalState)
-                    let memory = Self.footprint()
-                    Self.log.notice("""
-                    main thread answered \(millis) ms late; \
-                    thermal \(state, privacy: .public), footprint \(memory) MB
-                    """)
+    #if DEBUG
+        private func probe() {
+            queue.asyncAfter(deadline: .now() + Self.interval) { [self] in
+                let asked = Date()
+                DispatchQueue.main.async { [self] in
+                    let waited = Date().timeIntervalSince(asked)
+                    if waited >= Self.late {
+                        let millis = Int(waited * 1000)
+                        let state = Self.name(ProcessInfo.processInfo.thermalState)
+                        let memory = Self.footprint()
+                        Self.log.notice("""
+                        main thread answered \(millis) ms late; \
+                        thermal \(state, privacy: .public), footprint \(memory) MB
+                        """)
+                    }
+                    probe()
                 }
-                probe()
             }
         }
-    }
+    #endif
 
     static func name(_ state: ProcessInfo.ThermalState) -> String {
         switch state {

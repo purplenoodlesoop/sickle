@@ -22,7 +22,6 @@ final class FrameProbe {
       ..addTimingsCallback(_timed)
       ..addPersistentFrameCallback((_) => _began());
     GestureBinding.instance.pointerRouter.addGlobalRoute(_pointed);
-    Timer.periodic(const Duration(milliseconds: 500), (_) => _flush());
     _note("probe started");
   }
 
@@ -42,16 +41,19 @@ final class FrameProbe {
   void scrolled(double pixels) =>
       _note("scrolled pixels=${pixels.toStringAsFixed(2)}");
 
-  void _note(String line) => _buffer
-    ..write(Timeline.now)
-    ..write(" ")
-    ..writeln(line);
+  void _note(String line) {
+    if (_buffer.isEmpty) {
+      Timer(const Duration(milliseconds: 500), _flush);
+    }
+    _buffer
+      ..write(Timeline.now)
+      ..write(" ")
+      ..writeln(line);
+  }
 
   void _flush() {
-    if (_buffer.isNotEmpty) {
-      _sink.write(_buffer.toString());
-      _buffer.clear();
-    }
+    _sink.write(_buffer.toString());
+    _buffer.clear();
   }
 
   void _began() {
