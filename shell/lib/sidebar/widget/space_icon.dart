@@ -1,4 +1,4 @@
-import "package:flutter/material.dart";
+import "package:material_ui/material_ui.dart";
 
 class SpaceIcon extends StatelessWidget {
   const SpaceIcon(this.name, {super.key, this.size = 16, this.color});

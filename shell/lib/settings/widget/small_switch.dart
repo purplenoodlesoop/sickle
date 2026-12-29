@@ -1,4 +1,4 @@
-import "package:flutter/cupertino.dart";
+import "package:cupertino_ui/cupertino_ui.dart";
 import "package:shell/app/theme.dart";
 
 class SmallSwitch extends StatelessWidget {

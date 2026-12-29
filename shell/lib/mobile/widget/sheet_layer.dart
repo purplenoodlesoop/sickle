@@ -1,5 +1,5 @@
-import "package:flutter/material.dart";
 import "package:flutter_caffeine/flutter_caffeine.dart";
+import "package:material_ui/material_ui.dart";
 import "package:shell/command_bar/store/command_bar.dart";
 import "package:shell/command_bar/widget/command_bar_panel.dart";
 import "package:shell/mobile/store/sheet.dart";

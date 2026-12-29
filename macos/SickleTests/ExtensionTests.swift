@@ -1,6 +1,6 @@
 import CryptoKit
-@testable import Sickle
 import Security
+@testable import Sickle
 import XCTest
 
 final class ExtensionTests: XCTestCase {
@@ -67,7 +67,9 @@ final class ExtensionTests: XCTestCase {
         <?xml version="1.0" encoding="UTF-8"?>
         <gupdate xmlns="http://www.google.com/update2/response" protocol="2.0" server="prod">
         <app appid="\(id)" status="ok">
-        <updatecheck codebase="https://clients2.googleusercontent.com/crx/blobs/x/\(id)_5_12_3_0.crx" \
+        <updatecheck codebase="https://clients2.googleusercontent.com/crx/blobs/x/\(
+            id
+        )_5_12_3_0.crx" \
         fp="1.abc" status="ok" version="5.12.3"/>
         </app>
         </gupdate>
@@ -106,7 +108,11 @@ extension ExtensionTests {
         """
         var ledger = try Profile.decoder.decode(ExtensionLedger.self, from: Data(json.utf8))
         XCTAssertEqual(ledger.extensions.first?.answers, [])
-        ledger.extensions[0].remember(RuntimeAnswer(kind: .url, value: "https://a/", granted: false))
+        ledger.extensions[0].remember(RuntimeAnswer(
+            kind: .url,
+            value: "https://a/",
+            granted: false
+        ))
         ledger.extensions[0].remember(RuntimeAnswer(kind: .url, value: "https://a/", granted: true))
         let again = try Profile.decoder.decode(
             ExtensionLedger.self, from: Profile.encoder.encode(ledger)
@@ -126,7 +132,10 @@ final class GrantTests: XCTestCase {
         XCTAssertEqual(extra, GrantSet(permissions: ["cookies"], patterns: ["<all_urls>"]))
         XCTAssertEqual(
             held.union(extra),
-            GrantSet(permissions: ["storage", "cookies"], patterns: ["*://a.example/*", "<all_urls>"])
+            GrantSet(
+                permissions: ["storage", "cookies"],
+                patterns: ["*://a.example/*", "<all_urls>"]
+            )
         )
         XCTAssertTrue(wanted.subtracting(wanted).isEmpty)
         let old = Data("""
@@ -171,7 +180,8 @@ struct SignedPackage {
 
     private static func spki(wrapping rsaKey: Data) -> Data {
         let algorithm = Data([
-            0x30, 0x0D, 0x06, 0x09, 0x2A, 0x86, 0x48, 0x86, 0xF7, 0x0D, 0x01, 0x01, 0x01, 0x05, 0x00,
+            0x30, 0x0D, 0x06, 0x09, 0x2A, 0x86, 0x48, 0x86, 0xF7, 0x0D, 0x01, 0x01, 0x01, 0x05,
+            0x00,
         ])
         let bits = der(0x03, Data([0]) + rsaKey)
         return der(0x30, algorithm + bits)

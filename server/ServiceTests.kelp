@@ -13,7 +13,6 @@ import Std.Bytes (Bytes)
 import Std.Chan (Chan)
 import Std.Log (LogLevel)
 import Std.Random
-import Std.String
 import Std.Task
 import Std.Time (Duration)
 

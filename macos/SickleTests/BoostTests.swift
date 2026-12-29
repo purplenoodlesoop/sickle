@@ -25,7 +25,10 @@ final class BoostTests: XCTestCase {
         let wide = Boost(name: "wide", patterns: ["*://*.wikipedia.org/wiki/*"])
         XCTAssertTrue(wide.matches(URL(string: "https://en.wikipedia.org/wiki/Rainbow")!))
         XCTAssertTrue(wide.matches(URL(string: "https://wikipedia.org/wiki/Rainbow")!))
-        XCTAssertFalse(wide.matches(URL(string: "https://evil.org/wiki/?u=https://en.wikipedia.org/wiki/")!))
+        XCTAssertFalse(
+            wide
+                .matches(URL(string: "https://evil.org/wiki/?u=https://en.wikipedia.org/wiki/")!)
+        )
         XCTAssertFalse(wide.matches(URL(string: "https://en.wikipedia.org/w/index.php")!))
     }
 
@@ -59,7 +62,10 @@ final class BoostTests: XCTestCase {
         XCTAssertEqual(scripts.map { $0["source"] as? String }, ["a()", "b()"])
         XCTAssertEqual(scripts.map { $0["allowSensitive"] as? Bool }, [true, false])
         XCTAssertNotEqual(
-            BoostScript.sources(for: both), BoostScript.sources(for: [files(guarded, script: "b()")])
+            BoostScript.sources(for: both), BoostScript.sources(for: [files(
+                guarded,
+                script: "b()"
+            )])
         )
     }
 

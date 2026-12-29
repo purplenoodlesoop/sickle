@@ -54,7 +54,10 @@ final class TrustExceptionsTests: XCTestCase {
     }
 
     func testTheLinkLabelDropsSchemeAndTrailingSlash() {
-        XCTAssertEqual(LinkLabel.text(for: URL(string: "https://www.example.com/a/")!), "example.com/a")
+        XCTAssertEqual(
+            LinkLabel.text(for: URL(string: "https://www.example.com/a/")!),
+            "example.com/a"
+        )
         XCTAssertEqual(LinkLabel.text(for: URL(string: "mailto:a@b.c")!), "mailto:a@b.c")
     }
 }

@@ -32,20 +32,8 @@ android {
         ignoreAssetsPattern = "!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~"
     }
 
-    // The release key lives outside the repository; nix run .#android-release names it and
-    // its password, which the login keychain keeps, in these two variables.
-    signingConfigs {
-        create("release") {
-            System.getenv("SICKLE_RELEASE_KEYSTORE")?.let { storeFile = file(it) }
-            storePassword = System.getenv("SICKLE_RELEASE_PASSWORD")
-            keyAlias = "sickle"
-            keyPassword = System.getenv("SICKLE_RELEASE_PASSWORD")
-        }
-    }
-
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName("release")
             proguardFiles("proguard-rules.pro")
         }
     }

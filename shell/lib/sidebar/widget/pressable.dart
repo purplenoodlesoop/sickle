@@ -1,5 +1,5 @@
-import "package:flutter/material.dart";
 import "package:flutter/physics.dart";
+import "package:material_ui/material_ui.dart";
 
 /// Presses to [scale] at once while the pointer is down and springs back on
 /// release with a slight overshoot, so a click feels physical rather than

@@ -6,4 +6,4 @@ macos/Sickle.xcodeproj/
 macos/build/
 macos/DerivedData/
 dist/
-core/lib/src/sync/proto/
+core/lib/gen/

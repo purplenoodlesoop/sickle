@@ -4,7 +4,11 @@ import XCTest
 
 final class SiteAnswersTests: XCTestCase {
     func testACameraAndMicrophoneAnswerCoversEachAloneUntilAnExactOneExists() {
-        let both = SiteAnswers.none.answering(host: "meet.example", kind: .cameraAndMicrophone, granted: true)
+        let both = SiteAnswers.none.answering(
+            host: "meet.example",
+            kind: .cameraAndMicrophone,
+            granted: true
+        )
         XCTAssertEqual(both.captureAnswer(host: "meet.example", kind: .camera), true)
         XCTAssertEqual(both.captureAnswer(host: "meet.example", kind: .microphone), true)
         XCTAssertNil(both.captureAnswer(host: "meet.example", kind: .location))

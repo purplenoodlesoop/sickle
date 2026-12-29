@@ -1,6 +1,6 @@
 import "dart:io";
 
-import "package:flutter/material.dart";
+import "package:material_ui/material_ui.dart";
 import "package:shell/app/theme.dart";
 import "package:shell/bridge/sidebar.g.dart";
 

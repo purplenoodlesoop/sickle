@@ -13,7 +13,7 @@ Add the flake to your inputs, and its module to your machine:
 
 ```nix
 {
-  imports = [ inputs.sickle.nixosModules.sync ];
+  imports = [ inputs.sickle.nixosModules.default ];
   services.sickle-sync.enable = true;
 }
 ```

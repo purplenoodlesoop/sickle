@@ -1,9 +1,9 @@
 import "dart:async";
 
 import "package:fast_immutable_collections/fast_immutable_collections.dart";
-import "package:flutter/material.dart";
 import "package:flutter/services.dart";
 import "package:flutter_caffeine/flutter_caffeine.dart";
+import "package:material_ui/material_ui.dart";
 import "package:shell/app/theme.dart";
 import "package:shell/mobile/bridge/page.g.dart";
 import "package:shell/mobile/store/prompts.dart";

@@ -1,6 +1,8 @@
+own:
 {
   config,
   lib,
+  pkgs,
   ...
 }:
 let
@@ -18,6 +20,8 @@ in
 
     package = mkOption {
       type = types.package;
+      default = (own pkgs).sickle-sync-server;
+      defaultText = lib.literalMD "that of this flake";
       description = "The sickle-sync-server package to run.";
     };
 

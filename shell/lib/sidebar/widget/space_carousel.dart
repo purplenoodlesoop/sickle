@@ -1,6 +1,6 @@
 import "package:fast_immutable_collections/fast_immutable_collections.dart";
-import "package:flutter/material.dart";
 import "package:flutter_caffeine/flutter_caffeine.dart";
+import "package:material_ui/material_ui.dart";
 import "package:shell/bridge/sidebar.g.dart";
 import "package:shell/bridge/store/view.dart";
 import "package:shell/sidebar/model/swipe.dart";

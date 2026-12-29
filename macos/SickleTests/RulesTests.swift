@@ -21,14 +21,23 @@ final class RulesTests: XCTestCase {
 
     func testPatternUsesStarAsWildcard() {
         let rules = [rule(pattern: "https://*.atlassian.net/browse/*")]
-        XCTAssertNotNil(rules.route(URL(string: "https://acme.atlassian.net/browse/ABC-1")!, sourceApp: nil))
+        XCTAssertNotNil(rules.route(
+            URL(string: "https://acme.atlassian.net/browse/ABC-1")!,
+            sourceApp: nil
+        ))
         XCTAssertNil(rules.route(URL(string: "https://acme.atlassian.net/wiki")!, sourceApp: nil))
     }
 
     func testSourceAppMustMatchWhenGiven() {
         let rules = [rule(domain: "example.com", app: "com.apple.mail")]
-        XCTAssertNotNil(rules.route(URL(string: "https://example.com/")!, sourceApp: "com.apple.mail"))
-        XCTAssertNil(rules.route(URL(string: "https://example.com/")!, sourceApp: "com.apple.Safari"))
+        XCTAssertNotNil(rules.route(
+            URL(string: "https://example.com/")!,
+            sourceApp: "com.apple.mail"
+        ))
+        XCTAssertNil(rules.route(
+            URL(string: "https://example.com/")!,
+            sourceApp: "com.apple.Safari"
+        ))
         XCTAssertNil(rules.route(URL(string: "https://example.com/")!, sourceApp: nil))
     }
 
@@ -40,9 +49,15 @@ final class RulesTests: XCTestCase {
         let first = rule(domain: "example.com")
         let second = rule(domain: "example.com")
         let rules = [first, second]
-        XCTAssertEqual(rules.route(URL(string: "https://example.com/")!, sourceApp: nil)?.id, first.id)
+        XCTAssertEqual(
+            rules.route(URL(string: "https://example.com/")!, sourceApp: nil)?.id,
+            first.id
+        )
         let moved = rules.moving(second.id, to: 0)
-        XCTAssertEqual(moved.route(URL(string: "https://example.com/")!, sourceApp: nil)?.id, second.id)
+        XCTAssertEqual(
+            moved.route(URL(string: "https://example.com/")!, sourceApp: nil)?.id,
+            second.id
+        )
     }
 
     func testRouterFallsBackToTheCurrentSpace() {

@@ -1,6 +1,6 @@
-import "package:flutter/material.dart";
 import "package:flutter/services.dart";
 import "package:flutter_caffeine/flutter_caffeine.dart";
+import "package:material_ui/material_ui.dart";
 import "package:shell/bridge/sidebar.g.dart";
 import "package:shell/settings/store/shortcuts.dart";
 

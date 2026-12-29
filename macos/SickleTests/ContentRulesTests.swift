@@ -18,7 +18,8 @@ final class ContentRulesTests: XCTestCase {
     }
 
     func testOptionsBecomeResourceTypesLoadTypeAndDomains() {
-        let rules = ContentRules.convert("/banner.$script,third-party,domain=news.example|~blog.example")
+        let rules = ContentRules
+            .convert("/banner.$script,third-party,domain=news.example|~blog.example")
         XCTAssertEqual(rules.count, 0)
         let simple = ContentRules.convert("/banner.$script,third-party,domain=news.example")
         XCTAssertEqual(simple[0].trigger.resourceType, ["script"])
@@ -27,7 +28,8 @@ final class ContentRulesTests: XCTestCase {
     }
 
     func testCosmeticRulesHideSelectorsOnTheirDomains() {
-        let rules = ContentRules.convert("example.com,~sub.example.com###ad\n##.promo\n##div:has(.x)")
+        let rules = ContentRules
+            .convert("example.com,~sub.example.com###ad\n##.promo\n##div:has(.x)")
         XCTAssertEqual(rules.count, 1)
         XCTAssertEqual(rules[0].action.type, "css-display-none")
         XCTAssertEqual(rules[0].action.selector, ".promo")
@@ -47,12 +49,14 @@ final class ContentRulesTests: XCTestCase {
     }
 
     func testRegexRulesWithAlternationAreDroppedSinceWebKitRejectsThem() {
-        let rules = ContentRules.convert("/^https?:\\/\\/.*\\.(club|xyz)\\/.*/\n/^https?:\\/\\/ads\\./")
+        let rules = ContentRules
+            .convert("/^https?:\\/\\/.*\\.(club|xyz)\\/.*/\n/^https?:\\/\\/ads\\./")
         XCTAssertEqual(rules.map(\.trigger.urlFilter), ["^https?:\\/\\/ads\\."])
     }
 
     func testExceptionsComeLastAndUnsupportedOptionsAreDropped() {
-        let text = "||a.com^\n@@||a.com/allowed^$script\n||b.com^$popup\n! comment\n[Adblock Plus 2.0]"
+        let text =
+            "||a.com^\n@@||a.com/allowed^$script\n||b.com^$popup\n! comment\n[Adblock Plus 2.0]"
         let rules = ContentRules.convert(text)
         XCTAssertEqual(rules.map(\.action.type), ["block", "ignore-previous-rules"])
         XCTAssertEqual(rules[1].trigger.resourceType, ["script"])
@@ -73,13 +77,17 @@ final class ContentRulesTests: XCTestCase {
         let json = ContentRules.json(ContentRules.convert("||a.com^$image"))
         XCTAssertTrue(json.contains("\"url-filter\""))
         XCTAssertTrue(json.contains("\"resource-type\":[\"image\"]"))
-        let many = Array(repeating: ContentRule(trigger: .init(urlFilter: "x"), action: .init(type: "block")), count: 150_001)
+        let many = Array(
+            repeating: ContentRule(trigger: .init(urlFilter: "x"), action: .init(type: "block")),
+            count: 150_001
+        )
         XCTAssertEqual(ContentRules.chunked(many).map(\.count), [150_000, 1])
     }
 
     func testListsMergeSoACustomExceptionOutranksEveryBlockAndCosmeticExemptionsCrossLists() {
         let converted = ContentRules.convert([
-            "||ads.example^\n##.promo", "||tracker.example^", "@@||ads.example/ok^\nsub.example#@#.promo",
+            "||ads.example^\n##.promo", "||tracker.example^",
+            "@@||ads.example/ok^\nsub.example#@#.promo",
         ])
         XCTAssertEqual(converted.blocks.count, 2)
         XCTAssertEqual(converted.exceptions.count, 1)

@@ -1,10 +1,10 @@
 import "dart:async";
 import "dart:math" as math;
 
-import "package:flutter/material.dart";
 import "package:flutter/physics.dart";
 import "package:flutter/services.dart";
 import "package:flutter_caffeine/flutter_caffeine.dart";
+import "package:material_ui/material_ui.dart";
 import "package:shell/app/theme.dart";
 import "package:shell/bridge/store/view.dart";
 import "package:shell/mobile/mobile_host.dart";

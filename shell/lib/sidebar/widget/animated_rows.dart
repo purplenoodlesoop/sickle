@@ -1,5 +1,5 @@
 import "package:fast_immutable_collections/fast_immutable_collections.dart";
-import "package:flutter/material.dart";
+import "package:material_ui/material_ui.dart";
 import "package:shell/sidebar/widget/selection_pill.dart";
 
 /// How long a row takes to open or close. Every row that comes or goes in one

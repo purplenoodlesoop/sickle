@@ -3,9 +3,8 @@ import "dart:typed_data";
 
 import "package:fixnum/fixnum.dart";
 import "package:grpc/grpc.dart";
+import "package:sickle_core/gen/sickle/sync/v1/sync.pbgrpc.dart" as wire;
 import "package:sickle_core/src/sync/link.dart";
-import "package:sickle_core/src/sync/proto/sickle/sync/v1/sync.pbgrpc.dart"
-    as wire;
 
 final class Remote implements LinkRelay {
   Remote._(this.server, this._channel, {this.group, this.device})

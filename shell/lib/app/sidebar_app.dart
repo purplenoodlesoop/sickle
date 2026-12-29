@@ -1,6 +1,6 @@
 import "package:caffeine/caffeine.dart";
-import "package:flutter/material.dart";
 import "package:flutter_caffeine/flutter_caffeine.dart";
+import "package:material_ui/material_ui.dart";
 import "package:shell/app/field_guard.dart";
 import "package:shell/app/navigator.dart";
 import "package:shell/app/theme.dart";

@@ -1,4 +1,5 @@
 {
+  task,
   lib,
   pkgs,
   ...
@@ -58,18 +59,17 @@ let
   };
 in
 {
-  flake.packages.website = website;
-  flake.output.checks.website = website;
+  inherit website;
 
-  tasks.website-dev = {
-    description = "Run the website's development server";
-    body = ''
-      set -euo pipefail
-      cd "$(${pkgs.git}/bin/git rev-parse --show-toplevel)/website"
+  website-dev = task {
+    about = "Run the website's development server";
+    tools = [ nodejs ];
+    run = ''
+      cd website
       HOME="$(mktemp -d)"
       export HOME
-      ${nodejs}/bin/npm ci --no-fund --no-audit
-      ${nodejs}/bin/npm run dev
+      npm ci --no-fund --no-audit
+      npm run dev
     '';
   };
 }

@@ -1,8 +1,6 @@
 /// Who talks to the relay: a group of devices, and a device in it.
 
 import Lib.Sqlite (Storable)
-import Std.Array
-import Std.String
 
 /// The name of a group, 64 digits of hexadecimal in small letters. It follows from the group's key,
 /// and whoever says it is in the group.

@@ -3,7 +3,18 @@ import CoreGraphics
 
 let output = URL(fileURLWithPath: CommandLine.arguments[1])
 let android = CommandLine.arguments.count > 2 && CommandLine.arguments[2] == "android"
-let sizes: [(Int, Int)] = [(16, 1), (16, 2), (32, 1), (32, 2), (128, 1), (128, 2), (256, 1), (256, 2), (512, 1), (512, 2)]
+let sizes: [(Int, Int)] = [
+    (16, 1),
+    (16, 2),
+    (32, 1),
+    (32, 2),
+    (128, 1),
+    (128, 2),
+    (256, 1),
+    (256, 2),
+    (512, 1),
+    (512, 2),
+]
 try? FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
 
 func draw(_ pixels: Int) -> CGImage {
@@ -16,14 +27,27 @@ func draw(_ pixels: Int) -> CGImage {
     let margin = s * 0.1
     let plate = CGRect(x: margin, y: margin, width: s - 2 * margin, height: s - 2 * margin)
     let plateColor = CGColor(red: 0.07, green: 0.05, blue: 0.12, alpha: 1)
-    context.setShadow(offset: CGSize(width: 0, height: -s * 0.008), blur: s * 0.03,
-                      color: CGColor(gray: 0, alpha: 0.55))
+    context.setShadow(
+        offset: CGSize(width: 0, height: -s * 0.008),
+        blur: s * 0.03,
+        color: CGColor(gray: 0, alpha: 0.55)
+    )
     context.setFillColor(plateColor)
-    context.addPath(CGPath(roundedRect: plate, cornerWidth: plate.width * 0.225, cornerHeight: plate.width * 0.225, transform: nil))
+    context.addPath(CGPath(
+        roundedRect: plate,
+        cornerWidth: plate.width * 0.225,
+        cornerHeight: plate.width * 0.225,
+        transform: nil
+    ))
     context.fillPath()
     context.setShadow(offset: .zero, blur: 0, color: nil)
     context.saveGState()
-    context.addPath(CGPath(roundedRect: plate, cornerWidth: plate.width * 0.225, cornerHeight: plate.width * 0.225, transform: nil))
+    context.addPath(CGPath(
+        roundedRect: plate,
+        cornerWidth: plate.width * 0.225,
+        cornerHeight: plate.width * 0.225,
+        transform: nil
+    ))
     context.clip()
     arcs(in: context, plate: plate, size: s)
     context.restoreGState()
@@ -42,11 +66,21 @@ func arcs(in context: CGContext, plate: CGRect, size s: CGFloat) {
         let radius = outer - CGFloat(index) * (band + gap) - band / 2
         let color = CGColor(red: tone.0, green: tone.1, blue: tone.2, alpha: 1)
         for (blur, alpha) in [(s * 0.09, 0.45), (s * 0.035, 0.7), (0.0, 1.0)] {
-            context.setShadow(offset: .zero, blur: blur, color: CGColor(red: tone.0, green: tone.1, blue: tone.2, alpha: alpha))
+            context.setShadow(
+                offset: .zero,
+                blur: blur,
+                color: CGColor(red: tone.0, green: tone.1, blue: tone.2, alpha: alpha)
+            )
             context.setStrokeColor(color)
             context.setLineWidth(band)
             context.setLineCap(.round)
-            context.addArc(center: center, radius: radius, startAngle: .pi * 0.08, endAngle: .pi * 0.92, clockwise: false)
+            context.addArc(
+                center: center,
+                radius: radius,
+                startAngle: .pi * 0.08,
+                endAngle: .pi * 0.92,
+                clockwise: false
+            )
             context.strokePath()
         }
     }
@@ -68,7 +102,8 @@ func foreground(_ pixels: Int) -> CGImage {
 func canvas(_ pixels: Int) -> CGContext {
     CGContext(
         data: nil, width: pixels, height: pixels, bitsPerComponent: 8, bytesPerRow: pixels * 4,
-        space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        space: CGColorSpace(name: CGColorSpace.sRGB)!,
+        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
     )!
 }
 
@@ -88,7 +123,13 @@ func inked(_ context: CGContext, _ pixels: Int) -> CGRect {
 }
 
 if android {
-    for (folder, pixels) in [("mdpi", 108), ("hdpi", 162), ("xhdpi", 216), ("xxhdpi", 324), ("xxxhdpi", 432)] {
+    for (folder, pixels) in [
+        ("mdpi", 108),
+        ("hdpi", 162),
+        ("xhdpi", 216),
+        ("xxhdpi", 324),
+        ("xxxhdpi", 432),
+    ] {
         let directory = output.appendingPathComponent("mipmap-\(folder)")
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let rep = NSBitmapImageRep(cgImage: foreground(pixels))

@@ -24,7 +24,7 @@ export const Get = () => (
         </div>
         <div>
           <h2>For Android</h2>
-          <p>A phone with Android 10 or later, plugged into a Mac with Nix.</p>
+          <p>A phone with Android 10 or later, plugged into a Linux PC with Nix.</p>
           <pre tabIndex={0}>
             <code>{`${clone}\nnix run .#android-run`}</code>
           </pre>

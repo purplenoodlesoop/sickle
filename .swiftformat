@@ -6,4 +6,4 @@
 --stripunusedargs closure-only
 --self remove
 --header strip
---exclude macos/Sickle/Bridge/Sidebar.g.swift
+--exclude macos/Sickle/Bridge/Sidebar.g.swift,shell/macos

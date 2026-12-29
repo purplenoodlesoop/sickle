@@ -13,10 +13,8 @@ import Lib.Sqlite (Sqlite, SqliteError)
 import Linking (Attempt, SlotId, Slots)
 import Sickle.Sync.V1.Sync as Wire
 import Std.Array
-import Std.Bytes (Bytes)
 import Std.Chan
 import Std.Int
-import Std.Int32
 import Std.Log (Log)
 import Std.Random (Random)
 import Std.String

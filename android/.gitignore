@@ -4,4 +4,3 @@ app/build/
 local.properties
 .kotlin/
 .cxx/
-app/src/main/assets/ublock-origin/

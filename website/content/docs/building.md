@@ -10,10 +10,10 @@ Everything is a task of the flake. You need [Nix](https://nixos.org/download/) w
 ```
 git clone https://github.com/purplenoodlesoop/sickle
 cd sickle
-nix run .#tasks-help
+nix flake show
 ```
 
-The last line lists every task there is.
+The last line lists everything there is.
 
 ## The Mac app
 
@@ -31,12 +31,12 @@ The app is signed with a Developer ID when your keychain has one for the team in
 
 | What                                                             | Task                         |
 | ---------------------------------------------------------------- | ---------------------------- |
-| Build a debug APK                                                | `nix run .#android-build`    |
+| Build an APK for yourself                                        | `nix run .#android-build`    |
 | Build it, install it on the phone that’s plugged in, and open it | `nix run .#android-run`      |
 | Start an emulator for it                                         | `nix run .#android-emulator` |
 
-The first build fetches the Android SDK, which is large.
+It’s built on x86-64 Linux. On another machine, Nix needs such a one as a [remote builder](https://nix.dev/manual/nix/latest/advanced-topics/distributed-builds). The first build fetches the Android SDK, which is large.
 
 ## Before you send a change
 
-`nix run .#check` runs every check. Formatting is `nix run .#fmt`.
+`nix flake check` runs every check, and `nix run .#swift-test` the tests in Swift. Formatting is `nix fmt`.

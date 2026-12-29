@@ -1,5 +1,5 @@
-import "package:flutter/material.dart";
 import "package:flutter_test/flutter_test.dart";
+import "package:material_ui/material_ui.dart";
 import "package:shell/sidebar/widget/animated_rows.dart";
 
 Widget _rows(List<String> keys, {bool animate = true}) => Directionality(

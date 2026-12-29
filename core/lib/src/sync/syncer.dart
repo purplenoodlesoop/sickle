@@ -6,6 +6,7 @@ import "dart:isolate";
 import "package:caffeine/caffeine.dart";
 import "package:fast_immutable_collections/fast_immutable_collections.dart";
 import "package:grpc/grpc.dart";
+import "package:sickle_core/gen/sickle/sync/v1/sync.pb.dart" as wire;
 import "package:sickle_core/src/browser/stores.dart";
 import "package:sickle_core/src/browser/tab_events.dart";
 import "package:sickle_core/src/state/state.dart";
@@ -16,7 +17,6 @@ import "package:sickle_core/src/sync/merging.dart";
 import "package:sickle_core/src/sync/mobile.dart";
 import "package:sickle_core/src/sync/profile.dart";
 import "package:sickle_core/src/sync/projection.dart";
-import "package:sickle_core/src/sync/proto/sickle/sync/v1/sync.pb.dart" as wire;
 import "package:sickle_core/src/sync/remote.dart";
 import "package:sickle_core/src/sync/seal.dart";
 

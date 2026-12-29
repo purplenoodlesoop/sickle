@@ -22,10 +22,10 @@ With [Nix](https://nixos.org/download/), and Xcode for the Mac app:
 ```sh
 nix run .#install        # the Mac app, into /Applications
 nix run .#android-run    # the Android app, onto the phone that is plugged in
-nix run .#tasks-help     # everything else
+nix flake show           # everything else
 ```
 
-The Mac app is signed with a Developer ID when your keychain has one for the team in `macos/project.yml`, and otherwise for your own Mac alone.
+The Android app is built on x86-64 Linux: on another machine, Nix needs such a one as a [remote builder](https://nix.dev/manual/nix/latest/advanced-topics/distributed-builds). The Mac app is signed with a Developer ID when your keychain has one for the team in `macos/project.yml`, and otherwise for your own Mac alone.
 
 ## Run the sync server
 
@@ -33,7 +33,7 @@ On NixOS, with this flake among your inputs:
 
 ```nix
 {
-  imports = [ inputs.sickle.nixosModules.sync ];
+  imports = [ inputs.sickle.nixosModules.default ];
   services.sickle-sync.enable = true;
 }
 ```
@@ -62,7 +62,7 @@ Then type its address under Settings, Sync, on the first device, and link the ot
 
 ## Working on it
 
-`nix run .#fmt` formats, and `nix run .#check` runs every check. The Dart checks are quicker in the working tree, with `nix run .#dart-check`.
+`nix fmt` formats, `nix flake check` runs every check, and `nix run .#swift-test` the tests in Swift. `nix run .#generate` writes all generated code, and `nix run .#deps` the lock files. The Dart checks are quicker in the working tree, with `nix run .#dart-check`.
 
 ## Licence
 

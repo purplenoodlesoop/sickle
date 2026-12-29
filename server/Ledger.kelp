@@ -4,9 +4,7 @@
 
 import Ids (DeviceId, GroupId)
 import Lib.Sqlite (Condition, Schema, SqliteError, Stored, Table)
-import Std.Array
 import Std.Bytes (Bytes)
-import Std.Int
 import Std.Set
 
 /// `rotate` asks the group for a new key, since a device has left that knows this one.

@@ -27,14 +27,14 @@ $FlightCopyWith<Flight> get copyWith => _$FlightCopyWithImpl<Flight>(this as Fli
 @override
 bool operator ==(Object other) {
   final _this = this as Flight;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Flight&&(identical(other.tab, _this.tab) || other.tab == _this.tab)&&(identical(other.from, _this.from) || other.from == _this.from)&&(identical(other.to, _this.to) || other.to == _this.to)&&(identical(other.fromTier, _this.fromTier) || other.fromTier == _this.fromTier)&&(identical(other.toTier, _this.toTier) || other.toTier == _this.toTier));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Flight&&(identical(other.tab, _this.tab) || other.tab == _this.tab)&&const DeepCollectionEquality().equals(other.from, _this.from)&&const DeepCollectionEquality().equals(other.to, _this.to)&&(identical(other.fromTier, _this.fromTier) || other.fromTier == _this.fromTier)&&(identical(other.toTier, _this.toTier) || other.toTier == _this.toTier));
 }
 
 
 @override
 int get hashCode {
   final _this = this as Flight;
-  return Object.hash(runtimeType,_this.tab,_this.from,_this.to,_this.fromTier,_this.toTier);
+  return Object.hash(runtimeType,_this.tab,const DeepCollectionEquality().hash(_this.from),const DeepCollectionEquality().hash(_this.to),_this.fromTier,_this.toTier);
 }
 
 @override
@@ -68,11 +68,11 @@ class _$FlightCopyWithImpl<$Res>
 
 /// Create a copy of Flight
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? tab = null,Object? from = null,Object? to = null,Object? fromTier = null,Object? toTier = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? tab = null,Object? from = freezed,Object? to = freezed,Object? fromTier = null,Object? toTier = null,}) {
   return _then(Flight(
 tab: null == tab ? _self.tab : tab // ignore: cast_nullable_to_non_nullable
-as TabView,from: null == from ? _self.from : from // ignore: cast_nullable_to_non_nullable
-as Rect,to: null == to ? _self.to : to // ignore: cast_nullable_to_non_nullable
+as TabView,from: freezed == from ? _self.from : from // ignore: cast_nullable_to_non_nullable
+as Rect,to: freezed == to ? _self.to : to // ignore: cast_nullable_to_non_nullable
 as Rect,fromTier: null == fromTier ? _self.fromTier : fromTier // ignore: cast_nullable_to_non_nullable
 as TierKind,toTier: null == toTier ? _self.toTier : toTier // ignore: cast_nullable_to_non_nullable
 as TierKind,
@@ -235,13 +235,13 @@ _$FlightCopyWith<_Flight> get copyWith => __$FlightCopyWithImpl<_Flight>(this, _
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Flight&&(identical(other.tab, tab) || other.tab == tab)&&(identical(other.from, from) || other.from == from)&&(identical(other.to, to) || other.to == to)&&(identical(other.fromTier, fromTier) || other.fromTier == fromTier)&&(identical(other.toTier, toTier) || other.toTier == toTier));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Flight&&(identical(other.tab, tab) || other.tab == tab)&&const DeepCollectionEquality().equals(other.from, from)&&const DeepCollectionEquality().equals(other.to, to)&&(identical(other.fromTier, fromTier) || other.fromTier == fromTier)&&(identical(other.toTier, toTier) || other.toTier == toTier));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,tab,from,to,fromTier,toTier);
+    return Object.hash(runtimeType,tab,const DeepCollectionEquality().hash(from),const DeepCollectionEquality().hash(to),fromTier,toTier);
 }
 
 @override
@@ -274,11 +274,11 @@ class __$FlightCopyWithImpl<$Res>
 
 /// Create a copy of Flight
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? tab = null,Object? from = null,Object? to = null,Object? fromTier = null,Object? toTier = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? tab = null,Object? from = freezed,Object? to = freezed,Object? fromTier = null,Object? toTier = null,}) {
   return _then(_Flight(
 tab: null == tab ? _self.tab : tab // ignore: cast_nullable_to_non_nullable
-as TabView,from: null == from ? _self.from : from // ignore: cast_nullable_to_non_nullable
-as Rect,to: null == to ? _self.to : to // ignore: cast_nullable_to_non_nullable
+as TabView,from: freezed == from ? _self.from : from // ignore: cast_nullable_to_non_nullable
+as Rect,to: freezed == to ? _self.to : to // ignore: cast_nullable_to_non_nullable
 as Rect,fromTier: null == fromTier ? _self.fromTier : fromTier // ignore: cast_nullable_to_non_nullable
 as TierKind,toTier: null == toTier ? _self.toTier : toTier // ignore: cast_nullable_to_non_nullable
 as TierKind,

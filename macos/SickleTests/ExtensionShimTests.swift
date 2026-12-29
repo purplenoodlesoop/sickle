@@ -42,7 +42,10 @@ final class ExtensionShimTests: XCTestCase {
             ExtensionShim.backgroundFile
         )
         XCTAssertEqual(
-            try String(contentsOf: root.appending(path: ExtensionShim.backgroundFile), encoding: .utf8),
+            try String(
+                contentsOf: root.appending(path: ExtensionShim.backgroundFile),
+                encoding: .utf8
+            ),
             "importScripts(\"/sickle-shim.js\", \"/background.js\");\n"
         )
         let scripts = (patched["content_scripts"] as? [[String: Any]])?.first?["js"] as? [String]
@@ -64,7 +67,10 @@ final class ExtensionShimTests: XCTestCase {
         )
         try ExtensionShim.apply(to: module)
         XCTAssertEqual(
-            try String(contentsOf: module.appending(path: ExtensionShim.backgroundFile), encoding: .utf8),
+            try String(
+                contentsOf: module.appending(path: ExtensionShim.backgroundFile),
+                encoding: .utf8
+            ),
             "import \"/sickle-shim.js\";\nimport \"/sw.js\";\n"
         )
         let old = try package(
@@ -73,7 +79,8 @@ final class ExtensionShimTests: XCTestCase {
         )
         try ExtensionShim.apply(to: old)
         try ExtensionShim.apply(to: old)
-        let scripts = (try manifest(at: old)["background"] as? [String: Any])?["scripts"] as? [String]
+        let scripts =
+            try (manifest(at: old)["background"] as? [String: Any])?["scripts"] as? [String]
         XCTAssertEqual(scripts, ["sickle-shim.js", "a.js", "b.js"])
     }
 
