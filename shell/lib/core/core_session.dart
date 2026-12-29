@@ -84,6 +84,7 @@ class CoreSession implements CorePort {
 
   Future<void> stop() async {
     await syncer.close();
+    await flush();
     for (final watch in _watching) {
       await watch.cancel();
     }

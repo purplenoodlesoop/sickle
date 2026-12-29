@@ -38,9 +38,12 @@ final profileFlushed = Event<void>();
 const saveDelay = Duration(milliseconds: 400);
 
 final saved = Store<Saved>.accum((ctx) {
+  /// It ends at the yield when the scope has ended meanwhile, and does not wait
+  /// for the writing, during which another change has to be noticed.
   void soon<T>(Store<T> concern) => ctx.on(concern).drop((_) async* {
     await Future<void>.delayed(saveDelay);
-    await ctx.fire(profileFlushed, null).settled;
+    yield (now) => now;
+    ctx.fire(profileFlushed, null);
   });
 
   ctx

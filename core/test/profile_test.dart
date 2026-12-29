@@ -81,4 +81,46 @@ void main() {
       expect(backup.readAsStringSync(), isNot(contains('"a"')));
     },
   );
+
+  test(
+    "a change made while the one before it is written is saved too",
+    () async {
+      await Future.wait([
+        for (var early = 0; early < 40; early += 2)
+          () async {
+            final own = Directory("${folder.path}/$early")..createSync();
+            final scope = await openedAt(own);
+            final space = scope.state.spaces.single.id;
+            Future<void> title(String title) =>
+                scope.fire(tabTitled, (id: "a", title: title)).settled;
+            await scope.fire(tabOpened, (
+              tab: tab("a"),
+              space: space,
+              select: true,
+            )).settled;
+            await scope.fire(profileFlushed, null).settled;
+            await Future<void>.delayed(saveDelay * 2);
+            await title("first");
+            await Future<void>.delayed(
+              saveDelay + Duration(milliseconds: early),
+            );
+            await title("last");
+            await Future<void>.delayed(saveDelay * 4);
+            final reopened = await openedAt(own);
+            expect(reopened.state.tab("a")?.title, "last");
+          }(),
+      ]);
+    },
+  );
+
+  test("a save that waits when Sickle ends leaves no error behind", () async {
+    final scope = await openedAt(folder);
+    await scope.fire(tabOpened, (
+      tab: tab("a"),
+      space: scope.state.spaces.single.id,
+      select: true,
+    )).settled;
+    scope.dispose();
+    await Future<void>.delayed(saveDelay * 2);
+  });
 }
