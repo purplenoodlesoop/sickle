@@ -167,6 +167,14 @@ whoeverWatchesHearsAtOnceAndOfEveryChange[Test, Go, Async]() {
   Test.assertEqual([[], [(1, "1")]], mac._heard(2, () -> { _ = mac._push(1, 1) }))
 }
 
+whoeverIsFarBehindHearsTheRestAtOnce[Test, Go, Async]() {
+  with caller = _relayed()
+  mac = caller._of("b")._joined("mac")
+  _ = mac._push(1, 1100)
+  pages = Task.timeout(Time.seconds(20), () -> mac._heard(3, () -> ()))
+  Test.assertEqual(Some([500, 500, 100]), pages.map((all) -> all.map((page) -> page.length())))
+}
+
 whoeverWatchesHearsNowAndThenWithoutNews[Test, Go, Async]() {
   with caller = _relayedWith(Time.milliseconds(1))
   mac = caller._of("b")._joined("mac")

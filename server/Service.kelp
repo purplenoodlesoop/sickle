@@ -147,7 +147,10 @@ _watch[Serving, Calling, _Failing](
   if pulled.snapshot != None { _refuse(OutOfRange, "pull from the snapshot first") }
   send(Wire.WatchResponse(changes = pulled.changes.map(_onWire), rotate = pulled.rotate))
   _seen(call, group)
-  Chan.select([news.onReceive((_) -> ()), Chan.onTimeout(patience, () -> ())])
+  // A full page may not be all there is, and then nobody waits for news.
+  if pulled.changes.length() < _mostChanges {
+    Chan.select([news.onReceive((_) -> ()), Chan.onTimeout(patience, () -> ())])
+  }
   last = pulled.changes.last().map((change) -> change.seq)
   _watch(patience, call, last.getOr(after), send)
 }

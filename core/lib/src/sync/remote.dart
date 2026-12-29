@@ -108,10 +108,12 @@ final class Remote implements LinkRelay {
     options: _options(),
   );
 
-  Stream<wire.WatchResponse> watch(int after) => _client.watch(
-    wire.WatchRequest(after: Int64(after)),
-    options: _options(long: true),
-  );
+  Stream<wire.WatchResponse> watch(int after) => _client
+      .watch(
+        wire.WatchRequest(after: Int64(after)),
+        options: _options(long: true),
+      )
+      .flowing;
 
   Future<void> compact(int seq, List<int> sealed) => _client.compact(
     wire.CompactRequest(
@@ -197,6 +199,27 @@ final class Remote implements LinkRelay {
   }
 
   Future<void> close() => _channel.shutdown();
+}
+
+extension Flowing<T> on Stream<T> {
+  /// The same events, taken from the source as they come, however long the
+  /// listener is busy with one. A gRPC stream that waits for its listener fills
+  /// the window of the whole connection, and then the listener gets no answer
+  /// to its own calls over it.
+  Stream<T> get flowing {
+    final events = StreamController<T>();
+    late final StreamSubscription<T> source;
+    events
+      ..onListen = () {
+        source = listen(
+          events.add,
+          onError: events.addError,
+          onDone: events.close,
+        );
+      }
+      ..onCancel = () => source.cancel();
+    return events.stream;
+  }
 }
 
 extension on LinkRole {
