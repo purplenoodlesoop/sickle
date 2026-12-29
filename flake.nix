@@ -13,6 +13,11 @@
     core-flake.url = "github:purplenoodlesoop/core-flake";
     # The release whose Swift toolchain builds on macOS, for SwiftFormat and SwiftLint.
     nixpkgs-swift.url = "github:NixOS/nixpkgs/nixos-25.05";
+    # How the apps update themselves, and the program that notarizes and signs their releases.
+    molt = {
+      url = "github:purplenoodlesoop/molt";
+      inputs.core-flake.follows = "core-flake";
+    };
   };
 
   outputs =

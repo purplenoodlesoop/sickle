@@ -696,6 +696,16 @@ interface PageHost {
   fun clearData(host: String?)
   fun blockerSettings(): String?
   fun deviceName(): String
+  /**
+   * Whether this copy is signed with the key of the releases: Android takes no
+   * update from another.
+   */
+  fun updatable(): Boolean
+  /**
+   * Whether Sickle may install its update. Android's settings are shown first
+   * where they say no, and it answers when the person is back from them.
+   */
+  suspend fun allowInstalls(): Boolean
   suspend fun scanCode(): String?
 
   companion object {
@@ -1094,6 +1104,38 @@ interface PageHost {
               PagePigeonUtils.wrapError(exception)
             }
             reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.shell.PageHost.updatable$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.updatable())
+            } catch (exception: Throwable) {
+              PagePigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.shell.PageHost.allowInstalls$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.allowInstalls())
+              } catch (exception: Throwable) {
+                PagePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
           }
         } else {
           channel.setMessageHandler(null)

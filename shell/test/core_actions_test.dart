@@ -2,6 +2,7 @@ import "package:flutter_test/flutter_test.dart";
 import "package:shell/bridge/sidebar.g.dart";
 import "package:shell/core/core_actions.dart";
 import "package:shell/core/core_session.dart";
+import "package:shell/update/model/standing.dart";
 import "package:sickle_core/sickle_core.dart" as core;
 
 void main() {
@@ -9,7 +10,11 @@ void main() {
   late CoreActions actions;
 
   setUp(() async {
-    session = CoreSession(const core.NoEngine(), phone: false)..start();
+    session = CoreSession(
+      const core.NoEngine(),
+      phone: false,
+      standing: (_) async => const Standing(),
+    )..start();
     actions = CoreActions(session.scope, () => "home");
     await session.scope
         .fire(core.stateLoaded, core.State.initial("home"))

@@ -180,7 +180,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// The Dart core writes the profile, so quitting waits for it to write what is
     /// pending, a second at most.
     func applicationShouldTerminate(_: NSApplication) -> NSApplication.TerminateReply {
-        guard let store = context?.store else { return .terminateNow }
+        guard let context else { return .terminateNow }
+        context.keepPages()
+        let store = context.store
         let quitting = Quitting()
         store.flush { quitting.reply() }
         let fallback = Timer(timeInterval: 1, repeats: false) { _ in

@@ -349,8 +349,31 @@ abstract class CoreEvents {
   void openProfile(String directory);
   void facts(String json);
   void send(int sequence, String event);
+
+  /// Sent whenever it changes.
+  void stands(WindowStanding standing);
   @async
   void flush();
+}
+
+/// What a restart would cost now, and whether somebody would see it.
+class WindowStanding {
+  WindowStanding({
+    required this.watched,
+    required this.busy,
+    required this.downloads,
+    required this.privateWindows,
+    required this.littleWindows,
+    required this.typedPages,
+    required this.capturingPages,
+  });
+  bool watched;
+  bool busy;
+  int downloads;
+  int privateWindows;
+  int littleWindows;
+  int typedPages;
+  int capturingPages;
 }
 
 @HostApi()
@@ -361,4 +384,5 @@ abstract class CoreHost {
   void recreate(String tab);
   void reblock(String? tab);
   void framesJanked(String line);
+  WindowStanding standing();
 }

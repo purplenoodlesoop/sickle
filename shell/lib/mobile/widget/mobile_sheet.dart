@@ -18,6 +18,8 @@ import "package:shell/mobile/widget/sheet_layer.dart";
 import "package:shell/sidebar/widget/pressable.dart";
 import "package:shell/sidebar/widget/sidebar_shell.dart";
 import "package:shell/sidebar/widget/tab_icon.dart";
+import "package:shell/update/model/notice.dart";
+import "package:shell/update/store/notice.dart";
 
 class MobileSheet extends StatefulWidget {
   const MobileSheet({super.key});
@@ -343,7 +345,9 @@ class _HandleRow extends StatelessWidget {
                 width: 36,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: palette.muted,
+                  color: context.state(updateNotice) is NoNotice
+                      ? palette.muted
+                      : palette.accent,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),

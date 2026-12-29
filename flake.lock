@@ -38,6 +38,26 @@
         "type": "github"
       }
     },
+    "molt": {
+      "inputs": {
+        "core-flake": [
+          "core-flake"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798558183,
+        "narHash": "sha256-+Rja5ARVVAQbrsHpW8/gHiHoFuBOdxuE7d5qeUfco00=",
+        "owner": "purplenoodlesoop",
+        "repo": "molt",
+        "rev": "76353ae031b0a0cfaa4bd75c14a076f83bbab049",
+        "type": "github"
+      },
+      "original": {
+        "owner": "purplenoodlesoop",
+        "repo": "molt",
+        "type": "github"
+      }
+    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1797493581,
@@ -123,6 +143,7 @@
     "root": {
       "inputs": {
         "core-flake": "core-flake",
+        "molt": "molt",
         "nixpkgs-swift": "nixpkgs-swift"
       }
     }

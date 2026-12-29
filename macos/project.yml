@@ -14,6 +14,10 @@ settings:
     CODE_SIGN_IDENTITY: "Developer ID Application"
     DEVELOPMENT_TEAM: DZTZ7KUUBK
     MACOSX_DEPLOYMENT_TARGET: "26.0"
+    # The time of the commit in a build, by which an update knows that it is newer.
+    CURRENT_PROJECT_VERSION: "1"
+    # The digest of the two keys that sign the updates.
+    MOLT_KEY: 1ede863312ea6a8f957e45827725ea685b58f4fbe0089a6d476bf558b311d0e9
 targets:
   Sickle:
     type: application
@@ -25,6 +29,12 @@ targets:
         embed: true
       - framework: Flutter/Release/App.xcframework
         embed: true
+      - target: Molt
+    postBuildScripts:
+      # The service that puts a newer Sickle in the place of this one. Xcode seals it with the app.
+      - name: Embed the installer of updates
+        basedOnDependencyAnalysis: false
+        script: cd "$SRCROOT/../shell" && "$SICKLE_DART" run molt:embed
     entitlements:
       path: Sickle/Sickle.entitlements
       properties:
@@ -42,9 +52,10 @@ targets:
       properties:
         CFBundleName: Sickle
         CFBundleDisplayName: Sickle
-        CFBundleIdentifier: app.sickle
+        CFBundleIdentifier: $(PRODUCT_BUNDLE_IDENTIFIER)
         CFBundleShortVersionString: "0.1.0"
-        CFBundleVersion: "1"
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        MoltKey: $(MOLT_KEY)
         CFBundleIconFile: Sickle
         CFBundlePackageType: APPL
         LSMinimumSystemVersion: "26.0"
@@ -86,6 +97,21 @@ targets:
           DEBUG_INFORMATION_FORMAT: dwarf-with-dsym
           DEPLOYMENT_POSTPROCESSING: YES
           STRIP_INSTALLED_PRODUCT: YES
+  # The half of molt that is in the app, which Flutter would build for an app of its own.
+  Molt:
+    type: library.static
+    platform: macOS
+    sources:
+      - path: ../shell/packages/molt/macos/molt/Sources/molt
+    dependencies:
+      - framework: Flutter/Release/FlutterMacOS.xcframework
+        embed: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.sickle.molt-plugin
+        PRODUCT_MODULE_NAME: Molt
+        SWIFT_VERSION: "5.0"
+        SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated
   SickleTests:
     type: bundle.unit-test
     platform: macOS

@@ -18,6 +18,7 @@ import "package:shell/sidebar/widget/header_button.dart";
 import "package:shell/sidebar/widget/media_tray.dart";
 import "package:shell/sidebar/widget/space_carousel.dart";
 import "package:shell/sidebar/widget/space_strip.dart";
+import "package:shell/update/widget/update_notice.dart";
 
 const titleBarInset = 38.0;
 
@@ -61,6 +62,7 @@ class SidebarPane extends StatelessWidget {
                   const Expanded(child: SpaceCarousel()),
                   const MediaTray(),
                   const DownloadsTray(),
+                  const UpdateNotice(),
                   const SpaceStrip(),
                 ],
               ),

@@ -1347,6 +1347,73 @@ nonisolated struct CoreChange: Hashable, CustomStringConvertible {
   }
 }
 
+/// What a restart would cost now, and whether somebody would see it.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+nonisolated struct WindowStanding: Hashable, CustomStringConvertible {
+  var watched: Bool
+  var busy: Bool
+  var downloads: Int64
+  var privateWindows: Int64
+  var littleWindows: Int64
+  var typedPages: Int64
+  var capturingPages: Int64
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> WindowStanding? {
+    let watched = pigeonVar_list[0] as! Bool
+    let busy = pigeonVar_list[1] as! Bool
+    let downloads = pigeonVar_list[2] as! Int64
+    let privateWindows = pigeonVar_list[3] as! Int64
+    let littleWindows = pigeonVar_list[4] as! Int64
+    let typedPages = pigeonVar_list[5] as! Int64
+    let capturingPages = pigeonVar_list[6] as! Int64
+
+    return WindowStanding(
+      watched: watched,
+      busy: busy,
+      downloads: downloads,
+      privateWindows: privateWindows,
+      littleWindows: littleWindows,
+      typedPages: typedPages,
+      capturingPages: capturingPages
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      watched,
+      busy,
+      downloads,
+      privateWindows,
+      littleWindows,
+      typedPages,
+      capturingPages,
+    ]
+  }
+  static func == (lhs: WindowStanding, rhs: WindowStanding) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return SidebarPigeonInternal.deepEquals(lhs.watched, rhs.watched) && SidebarPigeonInternal.deepEquals(lhs.busy, rhs.busy) && SidebarPigeonInternal.deepEquals(lhs.downloads, rhs.downloads) && SidebarPigeonInternal.deepEquals(lhs.privateWindows, rhs.privateWindows) && SidebarPigeonInternal.deepEquals(lhs.littleWindows, rhs.littleWindows) && SidebarPigeonInternal.deepEquals(lhs.typedPages, rhs.typedPages) && SidebarPigeonInternal.deepEquals(lhs.capturingPages, rhs.capturingPages)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("WindowStanding")
+    SidebarPigeonInternal.deepHash(value: watched, hasher: &hasher)
+    SidebarPigeonInternal.deepHash(value: busy, hasher: &hasher)
+    SidebarPigeonInternal.deepHash(value: downloads, hasher: &hasher)
+    SidebarPigeonInternal.deepHash(value: privateWindows, hasher: &hasher)
+    SidebarPigeonInternal.deepHash(value: littleWindows, hasher: &hasher)
+    SidebarPigeonInternal.deepHash(value: typedPages, hasher: &hasher)
+    SidebarPigeonInternal.deepHash(value: capturingPages, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "WindowStanding(watched: \(String(describing: watched)), busy: \(String(describing: busy)), downloads: \(String(describing: downloads)), privateWindows: \(String(describing: privateWindows)), littleWindows: \(String(describing: littleWindows)), typedPages: \(String(describing: typedPages)), capturingPages: \(String(describing: capturingPages)))"
+  }
+}
+
 nonisolated private class SidebarPigeonCodecReader: FlutterStandardReader {
   override func readValue(ofType type: UInt8) -> Any? {
     switch type {
@@ -1400,6 +1467,8 @@ nonisolated private class SidebarPigeonCodecReader: FlutterStandardReader {
       return ShortcutView.fromList(self.readValue() as! [Any?])
     case 147:
       return CoreChange.fromList(self.readValue() as! [Any?])
+    case 148:
+      return WindowStanding.fromList(self.readValue() as! [Any?])
     default:
       return super.readValue(ofType: type)
     }
@@ -1464,6 +1533,9 @@ nonisolated private class SidebarPigeonCodecWriter: FlutterStandardWriter {
       super.writeValue(value.toList())
     } else if let value = value as? CoreChange {
       super.writeByte(147)
+      super.writeValue(value.toList())
+    } else if let value = value as? WindowStanding {
+      super.writeByte(148)
       super.writeValue(value.toList())
     } else {
       super.writeValue(value)
@@ -3518,6 +3590,8 @@ protocol CoreEventsProtocol {
   @MainActor func openProfile(directory directoryArg: String) async throws
   @MainActor func facts(json jsonArg: String) async throws
   @MainActor func send(sequence sequenceArg: Int64, event eventArg: String) async throws
+  /// Sent whenever it changes.
+  @MainActor func stands(standing standingArg: WindowStanding) async throws
   @MainActor func flush() async throws
 }
 class CoreEvents: CoreEventsProtocol {
@@ -3590,6 +3664,27 @@ class CoreEvents: CoreEventsProtocol {
       }
     }
   }
+  /// Sent whenever it changes.
+  @MainActor func stands(standing standingArg: WindowStanding) async throws {
+    return try await withCheckedThrowingContinuation { continuation in
+      let channelName: String = "dev.flutter.pigeon.shell.CoreEvents.stands\(messageChannelSuffix)"
+      let channel = FlutterBasicMessageChannel(name: channelName, binaryMessenger: binaryMessenger, codec: codec)
+      channel.sendMessage([standingArg] as [Any?]) { response in
+        guard let listResponse = response as? [Any?] else {
+          continuation.resume(throwing: createConnectionError(withChannelName: channelName))
+          return
+        }
+        if listResponse.count > 1 {
+          let code: String = listResponse[0] as! String
+          let message: String? = nilOrValue(listResponse[1])
+          let details: String? = nilOrValue(listResponse[2])
+          continuation.resume(throwing: PigeonError(code: code, message: message, details: details))
+        } else {
+          continuation.resume()
+        }
+      }
+    }
+  }
   @MainActor func flush() async throws {
     return try await withCheckedThrowingContinuation { continuation in
       let channelName: String = "dev.flutter.pigeon.shell.CoreEvents.flush\(messageChannelSuffix)"
@@ -3619,6 +3714,7 @@ protocol CoreHost {
   func recreate(tab: String) throws
   func reblock(tab: String?) throws
   func framesJanked(line: String) throws
+  func standing() throws -> WindowStanding
 }
 
 /// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
@@ -3716,6 +3812,19 @@ class CoreHostSetup {
       }
     } else {
       framesJankedChannel.setMessageHandler(nil)
+    }
+    let standingChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.shell.CoreHost.standing\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      standingChannel.setMessageHandler { _, reply in
+        do {
+          let result = try api.standing()
+          reply(wrapResult(result))
+        } catch {
+          reply(wrapError(error))
+        }
+      }
+    } else {
+      standingChannel.setMessageHandler(nil)
     }
   }
 }

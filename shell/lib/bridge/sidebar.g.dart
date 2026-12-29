@@ -1494,6 +1494,89 @@ class CoreChange {
   }
 }
 
+/// What a restart would cost now, and whether somebody would see it.
+class WindowStanding {
+  WindowStanding({
+    required this.watched,
+    required this.busy,
+    required this.downloads,
+    required this.privateWindows,
+    required this.littleWindows,
+    required this.typedPages,
+    required this.capturingPages,
+  });
+
+  bool watched;
+
+  bool busy;
+
+  int downloads;
+
+  int privateWindows;
+
+  int littleWindows;
+
+  int typedPages;
+
+  int capturingPages;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      watched,
+      busy,
+      downloads,
+      privateWindows,
+      littleWindows,
+      typedPages,
+      capturingPages,
+    ];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static WindowStanding decode(Object result) {
+    result as List<Object?>;
+    return WindowStanding(
+      watched: result[0]! as bool,
+      busy: result[1]! as bool,
+      downloads: result[2]! as int,
+      privateWindows: result[3]! as int,
+      littleWindows: result[4]! as int,
+      typedPages: result[5]! as int,
+      capturingPages: result[6]! as int,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! WindowStanding || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(watched, other.watched) &&
+        _deepEquals(busy, other.busy) &&
+        _deepEquals(downloads, other.downloads) &&
+        _deepEquals(privateWindows, other.privateWindows) &&
+        _deepEquals(littleWindows, other.littleWindows) &&
+        _deepEquals(typedPages, other.typedPages) &&
+        _deepEquals(capturingPages, other.capturingPages);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'WindowStanding(watched: $watched, busy: $busy, downloads: $downloads, privateWindows: $privateWindows, littleWindows: $littleWindows, typedPages: $typedPages, capturingPages: $capturingPages)';
+  }
+}
+
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
   @override
@@ -1558,6 +1641,9 @@ class _PigeonCodec extends StandardMessageCodec {
     } else if (value is CoreChange) {
       buffer.putUint8(147);
       writeValue(buffer, value.encode());
+    } else if (value is WindowStanding) {
+      buffer.putUint8(148);
+      writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
     }
@@ -1607,6 +1693,8 @@ class _PigeonCodec extends StandardMessageCodec {
         return ShortcutView.decode(readValue(buffer)!);
       case 147:
         return CoreChange.decode(readValue(buffer)!);
+      case 148:
+        return WindowStanding.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
     }
@@ -4125,6 +4213,9 @@ abstract class CoreEvents {
 
   void send(int sequence, String event);
 
+  /// Sent whenever it changes.
+  void stands(WindowStanding standing);
+
   Future<void> flush();
 
   static void setUp(
@@ -4200,6 +4291,31 @@ abstract class CoreEvents {
           final String arg_event = args[1]! as String;
           try {
             api.send(arg_sequence, arg_event);
+            return wrapResponse(empty: true);
+          } on PlatformException catch (e) {
+            return wrapResponse(error: e);
+          } catch (e) {
+            return wrapResponse(
+              error: PlatformException(code: 'error', message: e.toString()),
+            );
+          }
+        });
+      }
+    }
+    {
+      final pigeonVar_channel = BasicMessageChannel<Object?>(
+        'dev.flutter.pigeon.shell.CoreEvents.stands$messageChannelSuffix',
+        pigeonChannelCodec,
+        binaryMessenger: binaryMessenger,
+      );
+      if (api == null) {
+        pigeonVar_channel.setMessageHandler(null);
+      } else {
+        pigeonVar_channel.setMessageHandler((Object? message) async {
+          final List<Object?> args = message! as List<Object?>;
+          final WindowStanding arg_standing = args[0]! as WindowStanding;
+          try {
+            api.stands(arg_standing);
             return wrapResponse(empty: true);
           } on PlatformException catch (e) {
             return wrapResponse(error: e);
@@ -4368,5 +4484,24 @@ class CoreHost {
       pigeonVar_channelName,
       isNullValid: true,
     );
+  }
+
+  Future<WindowStanding> standing() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.shell.CoreHost.standing$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as WindowStanding;
   }
 }

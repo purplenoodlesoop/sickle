@@ -15,6 +15,11 @@ final class AppContext {
     let translator = Translator()
     let pictureInPicture = PictureInPicture()
     let selfUpdate = SelfUpdate()
+    let screen = Screen()
+    private(set) lazy var standings = StandingReporter(store: store) { [weak self] in
+        self?.standing
+    }
+
     let notifications = NotificationHost()
     let overlay = OverlayController()
     var shortcuts: Shortcuts?
@@ -103,6 +108,7 @@ final class AppContext {
 
     func refreshWindows() {
         facts.changed()
+        standings.changed()
         windows.controllers.forEach { $0.refresh() }
     }
 
@@ -202,9 +208,10 @@ final class AppContext {
         store.dispatch(.tab(.moveToSpace(id, space)))
         store.dispatch(.tab(.select(id, at: Date())))
     }
+}
 
+extension AppContext {
     func tick(at now: Date) {
-        selfUpdate.check()
         store.dispatch(.archive(.tick(
             at: now,
             live: registry.liveIDs,

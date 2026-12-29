@@ -1,5 +1,6 @@
 import AppKit
 import FlutterMacOS
+import Molt
 
 /// The one Flutter engine every window's sidebar and the overlay draw into, each as a
 /// view of it, so all of Sickle's interface runs in one Dart isolate. AppKit owns the
@@ -35,6 +36,7 @@ final class FlutterHost {
                 result(self?.roles[id]?.rawValue)
             }
         }
+        MoltPlugin.register(with: engine.registrar(forPlugin: "MoltPlugin"))
         engine.run(withEntrypoint: nil)
     }
 

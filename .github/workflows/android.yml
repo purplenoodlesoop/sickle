@@ -11,7 +11,7 @@ on:
       - proto/**
       - nix/android.nix
       - nix/dart.nix
-      - nix/flutter.nix
+      - nix/updates.nix
       - flake.nix
       - flake.lock
       - .github/workflows/android.yml

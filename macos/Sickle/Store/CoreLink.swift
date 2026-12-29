@@ -15,9 +15,11 @@ final class CoreLink: CoreHost {
     private var next: Int64 = 1
     private var applied: Int64 = 0
     private var facts: String?
+    private var stood: WindowStanding?
     private var waiters: [(sequence: Int64, resume: CheckedContinuation<Void, Never>)] = []
     var updated: (Int64, [CoreChange]) -> Void = { _, _ in }
     var commanded: (Effect) -> Void = { _ in }
+    var standingNow: () -> WindowStanding? = { nil }
 
     init(directory: URL) {
         self.directory = directory.path
@@ -60,6 +62,13 @@ final class CoreLink: CoreHost {
         Task { try? await events.facts(json: json) }
     }
 
+    /// Says how the windows stand now, once the core is listening.
+    func report(standing: WindowStanding) {
+        stood = standing
+        guard listening else { return }
+        Task { try? await events.stands(standing: standing) }
+    }
+
     private func pump() {
         guard listening, !sending else { return }
         sending = true
@@ -78,6 +87,7 @@ final class CoreLink: CoreHost {
             try? await events.openProfile(directory: directory)
             listening = true
             if let facts { try? await events.facts(json: facts) }
+            if let stood { try? await events.stands(standing: stood) }
             pump()
         }
     }
@@ -104,6 +114,13 @@ final class CoreLink: CoreHost {
     func framesJanked(line: String) throws {
         let hop = Int(FrameTiming.takeWorstHop() * 1000)
         StallWatch.log.notice("frames \(line, privacy: .public) mainHop=\(hop)ms")
+    }
+
+    func standing() throws -> WindowStanding {
+        guard let now = standingNow() else {
+            throw PigeonError(code: "early", message: "Sickle is still starting", details: nil)
+        }
+        return now
     }
 
     func reblock(tab: String?) throws {

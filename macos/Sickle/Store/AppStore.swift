@@ -15,6 +15,10 @@ final class AppStore {
     private var heard = false
     private var firstHeard: [() -> Void] = []
     var effects: ([Effect]) -> Void = { _ in }
+    var standing: () -> WindowStanding? {
+        get { link.standingNow }
+        set { link.standingNow = newValue }
+    }
 
     init(profile: Profile) {
         self.profile = profile
@@ -61,6 +65,10 @@ final class AppStore {
     /// Asks the core to write everything now, as on quit, and calls back when it has.
     func report(facts json: String) {
         link.report(facts: json)
+    }
+
+    func report(standing: WindowStanding) {
+        link.report(standing: standing)
     }
 
     func flush(then done: @escaping () -> Void) {

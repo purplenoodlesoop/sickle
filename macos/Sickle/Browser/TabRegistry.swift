@@ -85,6 +85,7 @@ final class TabRegistry {
         if let sleeping = forgetSleeping(id), sleeping.url == tab.url {
             host.webView.interactionState = sleeping.state
         } else if let saved = sessions.load(id), saved.url == tab.url {
+            if let scroll = saved.scroll { host.pendingScroll = scroll > 0 ? scroll : nil }
             host.webView.interactionState = saved.state
         } else {
             host.load(tab.url)
@@ -199,7 +200,7 @@ final class TabRegistry {
         guard !host.isPrivate, let url = url ?? host.webView.url, url != URLGuess.blank,
               let state = host.webView.interactionState as? Data else { return }
         slept[id] = Sleeping(url: url, state: state)
-        sessions.save(id, url: url, state: state)
+        sessions.save(id, url: url, state: state, scroll: host.scrollY)
         sleptOrder.removeAll { $0 == id }
         sleptOrder.append(id)
         while sleptOrder.count > Self.sleptLimit {

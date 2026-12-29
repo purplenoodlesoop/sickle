@@ -1087,6 +1087,48 @@ class PageHost {
     return pigeonVar_replyValue! as String;
   }
 
+  /// Whether this copy is signed with the key of the releases: Android takes no
+  /// update from another.
+  Future<bool> updatable() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.shell.PageHost.updatable$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as bool;
+  }
+
+  /// Whether Sickle may install its update. Android's settings are shown first
+  /// where they say no, and it answers when the person is back from them.
+  Future<bool> allowInstalls() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.shell.PageHost.allowInstalls$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as bool;
+  }
+
   Future<String?> scanCode() async {
     final pigeonVar_channelName =
         'dev.flutter.pigeon.shell.PageHost.scanCode$pigeonVar_messageChannelSuffix';

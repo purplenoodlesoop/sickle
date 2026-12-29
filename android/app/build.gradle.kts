@@ -1,8 +1,16 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// Where Nix says who signs the updates and the releases (nix/updates.nix).
+val updates =
+    Properties().apply {
+        rootProject.file("updates.properties").takeIf { it.exists() }?.inputStream()?.use(::load)
+    }
 
 android {
     namespace = "app.sickle"
@@ -20,7 +28,14 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["updateKey"] = updates.getProperty("key", "")
+        manifestPlaceholders["releaseSigner"] = updates.getProperty("signer", "")
         ndk { abiFilters += "arm64-v8a" }
+    }
+
+    // The Android half of molt. Flutter registers plugins for an app of its own, not for one around it.
+    sourceSets {
+        getByName("main").java.srcDir("../../shell/packages/molt/android/src/main/kotlin")
     }
 
     packaging {
@@ -52,6 +67,7 @@ dependencies {
     implementation("androidx.core:core-ktx:1.17.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.9.4")
     implementation("androidx.media:media:1.7.1")
+    implementation("org.bouncycastle:bcprov-jdk18on:1.86")
 }
 
 flutter {

@@ -15,6 +15,8 @@ dependencies:
   flutter_caffeine: ^6.0.0
   freezed_annotation: ^3.1.0
   material_ui: ^1.14.0
+  molt:
+    path: packages/molt
   sickle_core:
     path: ../core
   qr_flutter: ^4.1.0

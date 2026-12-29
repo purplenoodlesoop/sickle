@@ -6,6 +6,8 @@ import "package:caffeine/caffeine.dart";
 import "package:shell/bridge/sidebar.g.dart";
 import "package:shell/core/core_event.dart";
 import "package:shell/core/core_session.dart";
+import "package:shell/update/model/standing.dart";
+import "package:shell/update/store/updating.dart";
 import "package:sickle_core/sickle_core.dart" as core;
 
 class SwiftEngine implements core.Engine {
@@ -23,9 +25,25 @@ class SwiftEngine implements core.Engine {
   Future<void> reblock(String? tab) => host.reblock(tab);
 }
 
+extension on WindowStanding {
+  Standing get model => Standing(
+    watched: watched,
+    busy: busy,
+    downloads: downloads,
+    privateWindows: privateWindows,
+    littleWindows: littleWindows,
+    typedPages: typedPages,
+    capturingPages: capturingPages,
+  );
+}
+
 class CoreRuntime implements CoreEvents {
   CoreRuntime(this.host)
-    : session = CoreSession(SwiftEngine(host), phone: false);
+    : session = CoreSession(
+        SwiftEngine(host),
+        phone: false,
+        standing: (_) => host.standing().then((now) => now.model),
+      );
 
   final CoreHost host;
   final CoreSession session;
@@ -39,6 +57,7 @@ class CoreRuntime implements CoreEvents {
   void install() {
     session.start();
     CoreEvents.setUp(this);
+    session.updater.follow();
     unawaited(host.ready());
   }
 
@@ -68,6 +87,9 @@ class CoreRuntime implements CoreEvents {
   @override
   Future<void> facts(String json) =>
       session.report(core.NativeFacts.fromJson(jsonDecode(json) as Json));
+
+  @override
+  void stands(WindowStanding standing) => scope.fire(stood, standing.model);
 
   @override
   Future<void> flush() => _enqueue(session.flush);

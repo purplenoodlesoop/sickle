@@ -2,6 +2,7 @@ import "dart:async";
 
 import "package:fast_immutable_collections/fast_immutable_collections.dart";
 import "package:shell/core/core_port.dart";
+import "package:shell/update/store/updater.dart";
 import "package:sickle_core/sickle_core.dart" as core;
 
 class FixedCore implements CorePort {
@@ -20,6 +21,9 @@ class FixedCore implements CorePort {
 
   @override
   core.Syncer? get syncer => null;
+
+  @override
+  Updater? updater;
 
   void change(core.State next, [core.NativeFacts? facts]) {
     state = next;

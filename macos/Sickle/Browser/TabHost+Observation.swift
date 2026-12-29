@@ -39,6 +39,15 @@ extension TabHost {
                 }
             },
         ]
+        observeCapture()
+    }
+
+    private func observeCapture() {
+        observations += [\WKWebView.cameraCaptureState, \.microphoneCaptureState].map { state in
+            webView.observe(state) { [weak self] _, _ in
+                MainActor.assumeIsolated { self.map { $0.loadingChanged($0) } }
+            }
+        }
     }
 
     func applyZoom(for url: URL) {

@@ -168,6 +168,15 @@ abstract class PageHost {
 
   String deviceName();
 
+  /// Whether this copy is signed with the key of the releases: Android takes no
+  /// update from another.
+  bool updatable();
+
+  /// Whether Sickle may install its update. Android's settings are shown first
+  /// where they say no, and it answers when the person is back from them.
+  @async
+  bool allowInstalls();
+
   @async
   String? scanCode();
 }

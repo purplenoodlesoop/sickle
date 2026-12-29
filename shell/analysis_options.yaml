@@ -5,6 +5,7 @@ analyzer:
     included_file_warning: ignore
   exclude:
     - build/**
+    - packages/**
     - "**/*.freezed.dart"
     - "**/*.g.dart"
     - macos/**

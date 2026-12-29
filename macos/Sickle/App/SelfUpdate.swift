@@ -11,6 +11,7 @@ final class SelfUpdate {
     private let launched = SelfUpdate.identity()
     private var seen: NSObject?
     private var offered: NSObject?
+    private var watching: (any DispatchSourceFileSystemObject)?
     var offer: () -> Void = {}
 
     var available: Bool { offered != nil }
@@ -19,6 +20,26 @@ final class SelfUpdate {
         guard let executable = Bundle.main.executableURL else { return nil }
         let values = try? executable.resourceValues(forKeys: [.fileResourceIdentifierKey])
         return values?.fileResourceIdentifier as? NSObject
+    }
+
+    /// Hears when the file that this runs from is taken out of its place. The one that
+    /// came instead is watched next.
+    func watch() {
+        watching?.cancel()
+        watching = nil
+        guard let executable = Bundle.main.executableURL else { return }
+        let file = open(executable.path, O_EVTONLY)
+        guard file >= 0 else { return }
+        let source = DispatchSource.makeFileSystemObjectSource(
+            fileDescriptor: file, eventMask: [.delete, .rename, .link, .write], queue: .main
+        )
+        source.setEventHandler { [weak self] in
+            // By then the other one is in its place, which may take a moment.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5) { self?.check() }
+        }
+        source.setCancelHandler { close(file) }
+        source.resume()
+        watching = source
     }
 
     /// A changed executable counts once it has stayed the same across two checks, so a
@@ -34,6 +55,7 @@ final class SelfUpdate {
         }
         guard !(offered?.isEqual(current) ?? false) else { return }
         offered = current
+        watch()
         NSLog("update: a new build is installed")
         for menu in NSApp.mainMenu?.items.compactMap(\.submenu) ?? [] {
             menu.item(withTag: Self.menuTag)?.isHidden = false
@@ -72,6 +94,8 @@ final class SelfUpdate {
 
 extension AppContext {
     func wireSelfUpdate() {
+        wireStanding()
+        selfUpdate.watch()
         selfUpdate.offer = { [weak self] in
             self?.windows.current?.toasts.show(
                 "A new Sickle is installed.", undo: { self?.selfUpdate.restart() },

@@ -1,4 +1,5 @@
 import "package:caffeine/caffeine.dart";
+import "package:shell/update/store/updater.dart";
 import "package:sickle_core/sickle_core.dart" as core;
 
 abstract interface class CorePort {
@@ -9,6 +10,8 @@ abstract interface class CorePort {
   Stream<void> get changes;
 
   core.Syncer? get syncer;
+
+  Updater? get updater;
 }
 
 class NoCore implements CorePort {
@@ -25,6 +28,9 @@ class NoCore implements CorePort {
 
   @override
   core.Syncer? get syncer => null;
+
+  @override
+  Updater? get updater => null;
 }
 
 final corePort = Store<CorePort>.accum((_) => const NoCore());

@@ -43,7 +43,14 @@ final class TabHost: NSObject {
     }
 
     var zapping = false
-    var holdingInput = false
+    var holdingInput = false {
+        didSet { if holdingInput != oldValue { loadingChanged(self) } }
+    }
+
+    var capturing: Bool {
+        webView.cameraCaptureState != .none || webView.microphoneCaptureState != .none
+    }
+
     var crashed = false
     var crashes: [Date] = []
     var navigationGuard = NavigationGuard()

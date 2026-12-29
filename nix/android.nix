@@ -32,7 +32,8 @@ let
   keystore = ''"''${XDG_CONFIG_HOME:-$HOME/.config}/sickle/android-release.p12"'';
   keychainItem = "Sickle Android release key";
 
-  built = "$(nix build --no-link --print-out-paths .#packages.x86_64-linux.shell-apk)/shell.apk";
+  # Numbered with the time of the commit, so that Android takes it for newer than the ones before.
+  built = "$(nix build --no-link --print-out-paths .#packages.x86_64-linux.shell-apk.numbered)/shell.apk";
 in
 {
   android-build = task {
@@ -57,10 +58,17 @@ in
   };
 
   android-release = task {
-    about = "Build the Android app, sign it with the release key and print its path";
+    about = "Build dist/sickle-android.apk for anyone, and for the updates: the Android app, signed with the release key";
     on = "darwin";
-    tools = [ pkgs.apksigner ];
+    tools = [
+      pkgs.apksigner
+      pkgs.git
+    ];
     run = ''
+      if [ -n "$(git status --porcelain)" ]; then
+        printf '%s\n' 'android-release: a release is of a commit, and the tree has changes that are in none.' >&2
+        exit 1
+      fi
       if [ ! -f ${keystore} ]; then
         printf '%s\n' 'no Android release key: make one with nix run .#android-key, once.' >&2
         exit 1
@@ -69,8 +77,8 @@ in
       export password
       built="${built}"
       mkdir -p dist
-      apksigner sign --ks ${keystore} --ks-pass env:password --out dist/sickle.apk "$built"
-      printf '%s\n' "$PWD/dist/sickle.apk"
+      apksigner sign --ks ${keystore} --ks-pass env:password --v4-signing-enabled false --out dist/sickle-android.apk "$built"
+      printf '%s\n' "$PWD/dist/sickle-android.apk"
     '';
   };
 

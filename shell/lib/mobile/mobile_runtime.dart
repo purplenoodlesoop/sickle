@@ -6,6 +6,7 @@ import "package:fast_immutable_collections/fast_immutable_collections.dart";
 import "package:flutter/foundation.dart";
 import "package:shell/core/core_session.dart";
 import "package:shell/mobile/bridge/page.g.dart";
+import "package:shell/update/model/standing.dart";
 import "package:sickle_core/sickle_core.dart" as core;
 
 class GeckoEngine implements core.Engine {
@@ -25,7 +26,17 @@ class GeckoEngine implements core.Engine {
 
 class MobileRuntime implements PageEvents {
   MobileRuntime(this.pages)
-    : session = CoreSession(GeckoEngine(pages), phone: true);
+    : session = CoreSession(
+        GeckoEngine(pages),
+        phone: true,
+        standing: (state) async => Standing(
+          privateTabs: state.spaces
+              .where((space) => space.isPrivate)
+              .expand((space) => space.tabs)
+              .length,
+        ),
+        installsAllowed: pages.allowInstalls,
+      );
 
   final PageHost pages;
   final CoreSession session;
@@ -93,6 +104,9 @@ class MobileRuntime implements PageEvents {
     await _sync();
     await launched();
     _started = true;
+    if (await pages.updatable()) {
+      session.updater.follow();
+    }
     for (final (url, sourceApp) in _waitingLinks) {
       onExternal(url, sourceApp);
     }

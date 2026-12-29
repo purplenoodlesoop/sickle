@@ -5,13 +5,16 @@
   parts,
   pkgs,
   lib,
+  inputs,
   ...
 }:
 let
-  # `flutter` and `dart`, and the core with the code of the sync protocol.
+  updates = import ./updates.nix { inherit pkgs inputs; };
+
+  # `flutter` and `dart`, and what is laid into the shell and the core before they are built.
   tools = [
     flutter.sdk
-    parts.core.lay
+    parts.shell.lay
   ];
 in
 {
@@ -31,6 +34,15 @@ in
     packages = [ parts.core ];
     targets = [ "android" ];
     gradleProject = ../android;
+    defines = {
+      SICKLE_UPDATES = updates.listen;
+      SICKLE_RELEASES = updates.files;
+    };
+    files."packages/molt" = updates.molt;
+    files."android/updates.properties" = pkgs.writeText "updates.properties" ''
+      key=${updates.key}
+      signer=${updates.signer}
+    '';
     files."android/app/src/main/assets/ublock-origin" = pkgs.fetchzip {
       url = "https://addons.mozilla.org/firefox/downloads/file/5290541/ublock_origin-1.77.0.xpi";
       extension = "zip";
@@ -40,14 +52,17 @@ in
   };
 
   frameworks = task {
-    about = "Build the shell into xcframeworks the macOS app links";
+    about = "Build the shell into xcframeworks the macOS app links; with SICKLE_UPDATES and SICKLE_RELEASES, an app that hears of updates from the one and takes them from the other";
     on = "darwin";
     inherit tools;
     run = ''
-      lay-core
+      lay-shell
       cd shell
       flutter pub get
-      flutter build macos-framework --no-profile --no-codesign --output=../macos/Flutter
+      flutter build macos-framework --no-profile --no-codesign --no-plugins --output=../macos/Flutter \
+        --dart-define=SICKLE_UPDATES="''${SICKLE_UPDATES:-}" \
+        --dart-define=SICKLE_RELEASES="''${SICKLE_RELEASES:-}" \
+        --dart-define=SICKLE_UPDATE_EAGERLY="''${SICKLE_UPDATE_EAGERLY:-}"
       for xcframework in ../macos/Flutter/Release/*.xcframework; do
         rm -rf "$xcframework/_CodeSignature"
         for framework in "$xcframework"/*/*.framework; do
@@ -61,7 +76,7 @@ in
     about = "Analyse, test and format-check the shell's and the core's Dart in the working tree, as the checks core and shell do";
     inherit tools;
     run = ''
-      lay-core
+      lay-shell
       cd shell
       flutter pub get
       dart analyze --fatal-infos
@@ -80,7 +95,7 @@ in
     on = "darwin";
     inherit tools;
     run = ''
-      lay-core
+      lay-shell
       cd shell
       flutter pub get
       dart run pigeon --input pigeons/sidebar.dart

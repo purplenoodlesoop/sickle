@@ -34,6 +34,7 @@ import org.mozilla.geckoview.GeckoRuntime
 import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.GeckoView
 import org.mozilla.geckoview.StorageController
+import org.purplenoodlesoop.molt.MoltPlugin
 import java.io.File
 import kotlin.coroutines.resume
 
@@ -127,6 +128,7 @@ class MainActivity :
         PageHost.setUp(messenger, this)
         events = PageEvents(messenger)
         if (cached == null) {
+            engine.plugins.add(MoltPlugin())
             engine.dartExecutor.executeDartEntrypoint(DartExecutor.DartEntrypoint.createDefault())
             FlutterEngineCache.getInstance().put(ENGINE, engine)
         }
@@ -180,6 +182,14 @@ class MainActivity :
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { answers ->
             androidAnswered?.invoke(answers.values.any { it })
             androidAnswered = null
+        }
+
+    private var settingsLeft: (() -> Unit)? = null
+
+    private val installSettings =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            settingsLeft?.invoke()
+            settingsLeft = null
         }
 
     private fun pickFiles(
@@ -254,6 +264,21 @@ class MainActivity :
     override fun blockerSettings(): String? = blocker.settingsUrl
 
     override fun deviceName(): String = android.os.Build.MODEL
+
+    override fun updatable(): Boolean = Signer(this).isOfReleases
+
+    override suspend fun allowInstalls(): Boolean {
+        if (!packageManager.canRequestPackageInstalls()) {
+            settingsLeft?.invoke()
+            suspendCancellableCoroutine { going ->
+                settingsLeft = { if (going.isActive) going.resume(Unit) }
+                installSettings.launch(
+                    Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")),
+                )
+            }
+        }
+        return packageManager.canRequestPackageInstalls()
+    }
 
     override suspend fun scanCode(): String? =
         suspendCancellableCoroutine { going ->

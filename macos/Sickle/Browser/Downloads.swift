@@ -28,6 +28,11 @@ final class Downloads: NSObject {
         }
     }
 
+    /// What quitting would stop. A paused download goes on only from data that is in memory.
+    var unfinished: Int {
+        entries.count { $0.state == .running || $0.state == .paused }
+    }
+
     func track(_ download: WKDownload, suggested name: String) {
         download.delegate = self
         entries.append(

@@ -3,18 +3,27 @@ import Foundation
 nonisolated struct SessionStore {
     static let limit = 64 * 1024 * 1024
     let directory: URL
+
+    struct Saved {
+        let url: URL
+        let state: Data
+        let scroll: Double?
+    }
+
     private let queue = DispatchQueue(label: "app.sickle.sessions", qos: .utility)
 
     init(profile: Profile) {
         directory = profile.directory.appending(path: "sessions", directoryHint: .isDirectory)
     }
 
-    func save(_ id: TabID, url: URL, state: Data) {
+    func save(_ id: TabID, url: URL, state: Data, scroll: Double) {
         let file = file(id)
         queue.async {
             let files = FileManager.default
             try? files.createDirectory(at: directory, withIntermediateDirectories: true)
-            let envelope: [String: Any] = ["url": url.absoluteString, "state": state]
+            let envelope: [String: Any] = [
+                "url": url.absoluteString, "state": state, "scroll": scroll,
+            ]
             guard let data = try? PropertyListSerialization.data(
                 fromPropertyList: envelope, format: .binary, options: 0
             ) else { return }
@@ -23,7 +32,7 @@ nonisolated struct SessionStore {
         }
     }
 
-    func load(_ id: TabID) -> (url: URL, state: Data)? {
+    func load(_ id: TabID) -> Saved? {
         guard let data = try? Data(contentsOf: file(id)),
               let envelope = try? PropertyListSerialization.propertyList(
                   from: data, options: [], format: nil
@@ -31,7 +40,12 @@ nonisolated struct SessionStore {
               let text = envelope["url"] as? String, let url = URL(string: text),
               let state = envelope["state"] as? Data
         else { return nil }
-        return (url, state)
+        return Saved(url: url, state: state, scroll: envelope["scroll"] as? Double)
+    }
+
+    /// Returns once everything saved so far is on the disk.
+    func settle() {
+        queue.sync {}
     }
 
     func forget(_ id: TabID) {

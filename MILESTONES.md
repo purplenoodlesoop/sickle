@@ -65,4 +65,4 @@ Accountless, end-to-end encrypted sync through a server of the user's own, linki
 
 ## Later
 
-Linux, over the same core. Signing in CI, notarisation, Sparkle. Hosted shares via the backend. Extension keyboard commands and context-menu items.
+Linux, over the same core. Hosted shares via the backend. Extension keyboard commands and context-menu items.
