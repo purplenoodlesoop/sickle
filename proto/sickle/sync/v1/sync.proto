@@ -83,6 +83,9 @@ message LeaveResponse {}
 
 message MoveRequest {
   repeated Sealed notices = 1;
+  // The last change that the next group begins with. Where a later one has come the answer is ABORTED,
+  // since that would be lost.
+  optional int64 after = 2;
 }
 
 message MoveResponse {}

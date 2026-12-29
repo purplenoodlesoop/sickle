@@ -83,6 +83,18 @@ Array<(Int, String)> _numbered(Array<Wire.Change> changes) {
   changes.map((change) -> (change.seq, change.id))
 }
 
+/// A group that follows another begins with one of number 0.
+aDeviceThatHasNothingGetsTheFirstSnapshot[Test, Go, Async]() {
+  with caller = _relayed()
+  mac = caller._of("b")._joined("mac")
+  snapshot = Wire.Snapshot(seq = 0, sealed = Bytes.fromString("state"))
+  _ = mac._ask(Wire.syncCompact, Wire.CompactRequest(snapshot = Some(snapshot)))
+  _ = mac._push(1, 1)
+  pulled = mac._ask(Wire.syncPull, Wire.PullRequest(after = -1, limit = 0))
+  Test.assertEqual(Some(0), pulled.snapshot.map((latest) -> latest.seq))
+  Test.assertEqual([(1, "1")], _numbered(pulled.changes))
+}
+
 changesComeBackInOrderOnce[Test, Go, Async]() {
   with caller = _relayed()
   mac = caller._of("b")._joined("mac")
@@ -116,7 +128,13 @@ aMovedGroupRefusesAndLeavesNotices[Test, Go, Async]() {
   with caller = _relayed()
   mac = caller._of("b")._joined("mac")
   notice = Wire.Sealed(deviceId = "phone", sealedKey = Bytes.fromString("key"))
-  _ = mac._ask(Wire.syncMove, Wire.MoveRequest(notices = [notice]))
+  _ = mac._push(1, 2)
+  move = (Int after) -> {
+    _ = mac._ask(Wire.syncMove, Wire.MoveRequest(notices = [notice], after = Some(after)))
+  }
+  Test.assertEqual(Err(RpcError(status = Aborted, message = "more has come")), try(() -> move(1)))
+  Test.assertEqual(3, mac._push(3, 3))
+  move(3)
   Test.assertEqual(
     Err(RpcError(status = FailedPrecondition, message = "moved")),
     try(() -> mac._push(1, 1))

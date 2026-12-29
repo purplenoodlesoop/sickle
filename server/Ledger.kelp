@@ -25,6 +25,8 @@ type Refusal =
   /// The group has another key now.
   | GroupMoved
   | NoNotice
+  /// A change came that the next group would not have.
+  | Behind
   /// The snapshot is of changes that never came, or no newer than the one there is.
   | SnapshotOutOfOrder
 
@@ -78,10 +80,12 @@ leave[Kept](GroupId group, DeviceId device) {
   })
 }
 
-/// Closes the group and forgets what it held. What stays is its next key, sealed for each device.
-move[Kept](GroupId group, Array<Notice> notices) {
+/// Closes the group and forgets what it held. What stays is its next key, sealed for each device. The
+/// next group holds the changes up to `after`, where the device says so.
+move[Kept](GroupId group, Array<Notice> notices, Option<Int> after) {
   Sqlite.transaction(() -> {
-    _ = _open(group)
+    head = _open(group).headSeq
+    if !after.all((seq) -> seq >= head) { fail(Behind) }
     notices.forEach((notice) -> _notices.insert(notice))
     _ = _changes.where((change) -> change.groupId.is(group)).delete()
     _ = _snapshots.at(group).delete()

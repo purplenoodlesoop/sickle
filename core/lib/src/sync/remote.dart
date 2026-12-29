@@ -103,15 +103,18 @@ final class Remote implements LinkRelay {
   Future<void> leave(String id) =>
       _client.leave(wire.LeaveRequest(deviceId: id), options: _options());
 
-  Future<void> move(Map<String, List<int>> notices) => _client.move(
-    wire.MoveRequest(
-      notices: [
-        for (final MapEntry(:key, :value) in notices.entries)
-          wire.Sealed(deviceId: key, sealedKey: value),
-      ],
-    ),
-    options: _options(),
-  );
+  /// [after] is the last change that the next group begins with.
+  Future<void> move(Map<String, List<int>> notices, {required int after}) =>
+      _client.move(
+        wire.MoveRequest(
+          after: Int64(after),
+          notices: [
+            for (final MapEntry(:key, :value) in notices.entries)
+              wire.Sealed(deviceId: key, sealedKey: value),
+          ],
+        ),
+        options: _options(),
+      );
 
   Future<Uint8List?> notice(String id) async {
     try {
@@ -139,8 +142,10 @@ final class Remote implements LinkRelay {
         options: _options(),
       )).head.toInt();
 
+  /// A group that follows another one begins with a snapshot that has the
+  /// number 0, and who has nothing yet asks for that too.
   Future<wire.PullResponse> pull(int after) => _client.pull(
-    wire.PullRequest(after: Int64(after), limit: 500),
+    wire.PullRequest(after: Int64(after == 0 ? -1 : after), limit: 500),
     options: _options(),
   );
 
@@ -238,8 +243,8 @@ final class Remote implements LinkRelay {
     }
   }
 
-  /// At once, whatever is still going on over it.
-  Future<void> close() => _channel.terminate();
+  /// At once, whatever is still going on over it and goes wrong by that.
+  Future<void> close() => _channel.terminate().catchError((Object _) {});
 }
 
 extension Flowing<T> on Stream<T> {

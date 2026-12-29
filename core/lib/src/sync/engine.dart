@@ -209,6 +209,26 @@ abstract class Replica with _$Replica {
     ),
   );
 
+  /// Goes on in a group with another key, whose snapshot is yet to come. Until
+  /// then this holds what was known, so that only what changes here is recorded
+  /// and not all there is, which would undo what the others did meanwhile. The
+  /// numbers begin anew, and the deletions keep theirs.
+  Replica get following {
+    final before = confirmed.copyWith(seq: 0);
+    return Replica(
+      confirmed: before,
+      pending: pending
+          .map(
+            (change) => switch (confirmed.entries[change.key]) {
+              Gone(:final at) when change.base < at => change,
+              _ => change.copyWith(base: before.baseOf(change.key)),
+            },
+          )
+          .toIList(),
+      sent: sent,
+    );
+  }
+
   static bool _deep(Object? a, Object? b) =>
       identical(a, b) ||
       switch ((a, b)) {

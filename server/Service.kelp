@@ -96,7 +96,7 @@ Wire.MoveResponse _move[Serving, Calling, _Failing](Call call, Wire.MoveRequest 
   notices = request.notices.map((sealed) ->
     Notice(groupId = group, deviceId = DeviceId(sealed.deviceId), sealedKey = sealed.sealedKey)
   )
-  Ledger.move(group, notices)
+  Ledger.move(group, notices, request.after)
   Bell.ring(group)
   Wire.MoveResponse
 }
@@ -302,6 +302,7 @@ RpcError _ofLedger(Ledger.Refusal refusal) {
   match refusal {
     Ledger.NoSuchGroup -> RpcError(status = NotFound, message = "no such sync group"),
     Ledger.GroupMoved -> RpcError(status = FailedPrecondition, message = "moved"),
+    Ledger.Behind -> RpcError(status = Aborted, message = "more has come"),
     Ledger.NoNotice -> RpcError(status = NotFound, message = "no notice for this device"),
     Ledger.SnapshotOutOfOrder ->
       RpcError(status = FailedPrecondition, message = "snapshot out of order")

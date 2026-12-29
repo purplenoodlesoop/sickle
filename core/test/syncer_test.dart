@@ -1,5 +1,6 @@
 import "dart:async";
 import "dart:io";
+import "dart:math";
 
 import "package:fixnum/fixnum.dart";
 import "package:grpc/grpc.dart";
@@ -9,10 +10,40 @@ import "package:test/test.dart";
 
 import "support.dart";
 
-/// A relay with one group, whose line breaks when it is told to.
+class _Group {
+  final log = <Change>[];
+  final watching = <(String, StreamController<WatchResponse>)>[];
+  final devices = <String, Device>{};
+  Snapshot? snapshot;
+  Map<String, List<int>>? notices;
+}
+
+/// A relay whose line breaks when it is told to.
 class _Relay extends SyncServiceBase {
-  final _log = <Change>[];
-  final _watching = <StreamController<WatchResponse>>[];
+  final _groups = <String, _Group>{};
+
+  /// Runs before a group moves on.
+  Future<void> Function()? moves;
+
+  /// So many calls for the next key fail.
+  // ignore: omit_obvious_property_types
+  int noticesLost = 0;
+
+  /// News are slow to reach this device.
+  String? deaf;
+
+  _Group _of(ServiceCall call) {
+    final group = _groups.putIfAbsent(
+      call.clientMetadata!["authorization"]!,
+      _Group.new,
+    );
+    if (group.notices != null) {
+      throw const GrpcError.failedPrecondition("moved");
+    }
+    return group;
+  }
+
+  List<Change> get _log => _groups.values.first.log;
   final pages = <int>[];
 
   /// After so many pages the line breaks, once, with the page taken or not.
@@ -32,18 +63,19 @@ class _Relay extends SyncServiceBase {
       _ => null,
     };
     if (ends == null || ends.taken) {
-      _take(request.drafts);
+      _take(_of(call), request.drafts);
     }
     if (ends != null) {
       breaks = null;
       throw const GrpcError.unavailable("the line broke");
     }
-    return PushResponse(head: Int64(_log.length));
+    return PushResponse(head: Int64(_of(call).log.length));
   }
 
-  void _take(List<Draft> drafts) {
+  void _take(_Group group, List<Draft> drafts) {
     pages.add(drafts.length);
-    final known = {for (final change in _log) change.id};
+    final _Group(:log, :watching) = group;
+    final known = {for (final change in log) change.id};
     final fresh = [
       for (final draft in drafts)
         if (!known.contains(draft.id)) draft,
@@ -51,41 +83,50 @@ class _Relay extends SyncServiceBase {
     final numbered = [
       for (final (index, draft) in fresh.indexed)
         Change(
-          seq: Int64(_log.length + index + 1),
+          seq: Int64(log.length + index + 1),
           id: draft.id,
           sealed: draft.sealed,
         ),
     ];
-    _log.addAll(numbered);
-    for (final device in _watching) {
+    log.addAll(numbered);
+    for (final (_, device) in watching.where((one) => one.$1 != deaf)) {
       device.add(WatchResponse(changes: numbered));
     }
   }
 
   @override
   Stream<WatchResponse> watch(ServiceCall call, WatchRequest request) {
+    final group = _of(call);
+    // It ends with the server.
+    // ignore: close_sinks
     final device = StreamController<WatchResponse>()
-      ..add(WatchResponse(changes: _log.skip(request.after.toInt())));
-    _watching.add(device);
+      ..add(WatchResponse(changes: group.log.skip(request.after.toInt())));
+    group.watching.add((call.clientMetadata!["sickle-device"] ?? "", device));
     return device.stream;
   }
 
   @override
-  Future<PullResponse> pull(ServiceCall call, PullRequest request) async =>
-      PullResponse(
-        changes: _log.skip(request.after.toInt()).take(request.limit),
-        head: Int64(_log.length),
-      );
+  Future<PullResponse> pull(ServiceCall call, PullRequest request) async {
+    final group = _of(call);
+    final after = request.after.toInt();
+    return PullResponse(
+      snapshot: after < 0 ? group.snapshot : null,
+      changes: group.log.skip(max(0, after)).take(request.limit),
+      head: Int64(group.log.length),
+    );
+  }
 
   @override
-  Future<JoinResponse> join(ServiceCall call, JoinRequest request) async =>
-      JoinResponse();
+  Future<JoinResponse> join(ServiceCall call, JoinRequest request) async {
+    _of(call).devices[request.device.id] = request.device;
+    return JoinResponse();
+  }
 
   @override
   Future<DevicesResponse> devices(
     ServiceCall call,
     DevicesRequest request,
-  ) async => DevicesResponse();
+  ) async => DevicesResponse(devices: _of(call).devices.values);
 
   @override
   Future<OpenResponse> open(ServiceCall call, OpenRequest request) async =>
@@ -95,7 +136,44 @@ class _Relay extends SyncServiceBase {
   Future<CompactResponse> compact(
     ServiceCall call,
     CompactRequest request,
-  ) async => throw const GrpcError.invalidArgument("it keeps every change");
+  ) async {
+    if (request.snapshot.seq != 0) {
+      throw const GrpcError.invalidArgument("it keeps every change");
+    }
+    _of(call).snapshot = request.snapshot;
+    return CompactResponse();
+  }
+
+  @override
+  Future<MoveResponse> move(ServiceCall call, MoveRequest request) async {
+    final group = _of(call);
+    final before = moves;
+    moves = null;
+    await before?.call();
+    if (request.hasAfter() && request.after < group.log.length) {
+      throw const GrpcError.aborted("more has come");
+    }
+    group.notices = {
+      for (final notice in request.notices) notice.deviceId: notice.sealedKey,
+    };
+    for (final (_, device) in group.watching) {
+      device.addError(const GrpcError.failedPrecondition("moved"));
+    }
+    return MoveResponse();
+  }
+
+  @override
+  Future<NoticeResponse> notice(ServiceCall call, NoticeRequest request) async {
+    if (noticesLost > 0) {
+      noticesLost -= 1;
+      throw const GrpcError.unavailable("the line broke");
+    }
+    final group = _groups[call.clientMetadata!["authorization"]]!;
+    return switch (group.notices?[request.deviceId]) {
+      final key? => NoticeResponse(sealedKey: key),
+      null => throw const GrpcError.notFound("no notice for this device"),
+    };
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) =>
@@ -202,7 +280,15 @@ void main() {
     ClientChannel withOneUnread(Uri server) {
       final channel = Remote.dialled(server);
       if (calls++ == 0) {
-        SyncClient(channel).watch(WatchRequest()).listen((_) {}).pause();
+        SyncClient(channel)
+            .watch(
+              WatchRequest(),
+              options: CallOptions(
+                metadata: {"authorization": relay._groups.keys.first},
+              ),
+            )
+            .listen((_) {})
+            .pause();
       }
       return channel;
     }
@@ -220,4 +306,66 @@ void main() {
     expect(calls, 2);
     expect(_visits(other), many);
   });
+
+  Future<(Syncer, Syncer)> three(_Relay relay) async {
+    final address = await relay.serve();
+    final mac = await _device("Mac", State.initial(home));
+    await mac.begin(address);
+    await _until(() => mac.current is SyncLive);
+    final others = [
+      for (final name in ["Other", "Leaving"])
+        await _device(name, State.initial("$name-home")),
+    ];
+    for (final other in others) {
+      await other.linkWithCode((await mac.offer()).code);
+      await _until(() => other.current is SyncLive);
+    }
+    return (mac, others.first);
+  }
+
+  Future<void> unlinking(Syncer mac) async {
+    Peer? leaving() => switch (mac.current) {
+      SyncLive(:final peers) =>
+        peers.where((peer) => peer.name == "Leaving").firstOrNull,
+      _ => null,
+    };
+    await _until(() => leaving() != null);
+    await mac.unlink(leaving()!.id);
+  }
+
+  test("a device follows the group to its new key though the line breaks on "
+      "the way there", () async {
+    final relay = _Relay();
+    final (mac, other) = await three(relay);
+    relay.noticesLost = 4;
+    await unlinking(mac);
+    await _until(() => relay.noticesLost == 0 && other.current is SyncLive);
+    await mac.scope.open("later");
+    await _until(() => other.scope.read(world).tab("later") != null);
+  });
+
+  test(
+    "what comes from a device right while another is unlinked is not lost",
+    () async {
+      final relay = _Relay();
+      final (mac, other) = await three(relay);
+      await _until(() => (mac.current as SyncLive).peers.length == 3);
+      relay.moves = () async {
+        relay.deaf = (mac.current as SyncLive).peers
+            .firstWhere((peer) => peer.me)
+            .id;
+        final before = relay._log.length;
+        await other.scope.open("just-now");
+        await _until(() => relay._log.length > before);
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      };
+      await unlinking(mac);
+      await _until(() => mac.current is SyncLive && other.current is SyncLive);
+      await mac.scope.open("later");
+      await _until(() => other.scope.read(world).tab("later") != null);
+      for (final one in [mac, other]) {
+        expect(one.scope.read(world).tab("just-now"), isNotNull);
+      }
+    },
+  );
 }

@@ -9,6 +9,7 @@ import "package:grpc/grpc.dart";
 import "package:sickle_core/gen/sickle/sync/v1/sync.pb.dart" as wire;
 import "package:sickle_core/src/browser/stores.dart";
 import "package:sickle_core/src/browser/tab_events.dart";
+import "package:sickle_core/src/profile/saving.dart";
 import "package:sickle_core/src/state/state.dart";
 import "package:sickle_core/src/sync/engine.dart";
 import "package:sickle_core/src/sync/ledger.dart";
@@ -43,8 +44,9 @@ final class Syncer {
   Timer? _recording;
   var _generation = 0;
   var _ready = false;
-  var _rotating = false;
+  Future<void>? _rotating;
   var _live = false;
+  var _adopting = 0;
   Future<void>? _flushing;
   var _line = Completer<Object>();
   var _saveWanted = false;
@@ -127,7 +129,10 @@ final class Syncer {
     );
   }
 
-  Future<void> unlink(String device) => _rotate(excluding: device);
+  Future<void> unlink(String device) async {
+    await _rotating?.catchError((Object _) {});
+    await _rotate(excluding: device);
+  }
 
   Future<void> stop() async {
     final remote = _remote;
@@ -140,6 +145,7 @@ final class Syncer {
 
   Future<void> close() async {
     await _halt();
+    await _saving;
     await _status.close();
   }
 
@@ -199,6 +205,9 @@ final class Syncer {
   }
 
   void _emit(SyncStatus status) {
+    if (_status.isClosed) {
+      return;
+    }
     _current = status;
     _status.add(status);
   }
@@ -228,36 +237,38 @@ final class Syncer {
         _live = true;
         await _watch(generation);
         _live = false;
-      } on GrpcError catch (error) {
-        _live = false;
-        if (generation != _generation) {
-          return;
-        }
-        if (error.code == StatusCode.failedPrecondition &&
-            error.message == "moved") {
-          await _followMove();
-          return;
-        }
-        if (error.code != StatusCode.outOfRange) {
-          _emit(SyncStatus.failed(profile.server, error.message ?? "$error"));
-          _reconnect();
-          await Future<void>.delayed(wait);
-          wait = wait * 2 > const Duration(seconds: 30)
-              ? const Duration(seconds: 30)
-              : wait * 2;
-        }
       } on Object catch (error) {
         _live = false;
         if (generation != _generation) {
           return;
         }
-        _emit(SyncStatus.failed(profile.server, "$error"));
+        final failure = error.isMoved ? await _followed() : error;
+        if (generation != _generation) {
+          return;
+        }
+        if (failure == null || failure.isBehindASnapshot) {
+          continue;
+        }
+        final said = failure is GrpcError ? failure.message : null;
+        _emit(SyncStatus.failed(profile.server, said ?? "$failure"));
         _reconnect();
         await Future<void>.delayed(wait);
         wait = wait * 2 > const Duration(seconds: 30)
             ? const Duration(seconds: 30)
             : wait * 2;
       }
+    }
+  }
+
+  /// The group has another key now, from this device or from another one. An
+  /// error on the way there is one like any other, after which the loop tries
+  /// again.
+  Future<Object?> _followed() async {
+    try {
+      await (_rotating ?? _followMove());
+      return null;
+    } on Object catch (error) {
+      return error;
     }
   }
 
@@ -271,33 +282,62 @@ final class Syncer {
   }
 
   Future<void> _catchUp({bool adopt = true}) async {
+    if (await _pull(adopt: adopt)) {
+      _rotateUnasked();
+    }
+    await _take((replica) => replica.settled, adopt: adopt);
+    await _save();
+    await _compact();
+  }
+
+  /// Takes in all that the relay has, and says whether it asks for a new key.
+  Future<bool> _pull({required bool adopt}) async {
     var rotate = false;
     while (true) {
       final pulled = await _remote!.pull(_replica.confirmed.seq);
-      if (pulled.hasSnapshot()) {
-        final ledger = Ledger.fromJson(
-          (jsonDecode(utf8.decode(await _key.open(pulled.snapshot.sealed)))
-                  as Map)
-              .cast<String, Object?>(),
-        );
-        _replica = _replica.restarting(ledger);
-      }
-      _replica = _replica.receiving(await _opened(pulled.changes));
+      final snapshot = pulled.hasSnapshot()
+          ? Ledger.fromJson(
+              (jsonDecode(utf8.decode(await _key.open(pulled.snapshot.sealed)))
+                      as Map)
+                  .cast<String, Object?>(),
+            )
+          : null;
+      final changes = await _opened(pulled.changes);
+      await _take(
+        (replica) => (snapshot == null ? replica : replica.restarting(snapshot))
+            .receiving(changes),
+        adopt: adopt,
+      );
       rotate = rotate || pulled.rotate;
       if (pulled.changes.isEmpty ||
           _replica.confirmed.seq >= pulled.head.toInt()) {
-        break;
+        return rotate;
       }
     }
-    _replica = _replica.settled;
-    if (adopt) {
+  }
+
+  /// What was changed here is recorded, and then what came from there adopted.
+  /// Until the state has it, nothing more is recorded: what came would be taken
+  /// for something that was undone here.
+  Future<void> _take(
+    Replica Function(Replica) change, {
+    required bool adopt,
+  }) async {
+    if (_ready) {
+      _record();
+    }
+    _replica = change(_replica);
+    if (!adopt) {
+      return;
+    }
+    _adopting += 1;
+    try {
       _adopt();
+      await Future<void>.delayed(Duration.zero);
+    } finally {
+      _adopting -= 1;
     }
-    await _save();
-    await _compact();
-    if (rotate) {
-      unawaited(_rotate(excluding: null));
-    }
+    _scheduleRecord();
   }
 
   Future<void> _watch(int generation) async {
@@ -310,17 +350,14 @@ final class Syncer {
         final opened = await _opened(update.changes);
         final mine = _replica.pending.map((change) => change.id).toSet();
         final echoes = opened.every((step) => mine.contains(step.$2.id));
-        _replica = _replica.receiving(opened);
-        if (!echoes) {
-          _adopt();
-        }
+        await _take((replica) => replica.receiving(opened), adopt: !echoes);
         await _save();
         await _compact();
         _flushOnTheLine();
       }
       await _showPeers();
       if (update.rotate) {
-        unawaited(_rotate(excluding: null));
+        _rotateUnasked();
       }
     }
   }
@@ -413,7 +450,7 @@ final class Syncer {
   }
 
   void _record() {
-    if (_profile == null || scope.read(world).spaces.isEmpty) {
+    if (_profile == null || _adopting > 0 || scope.read(world).spaces.isEmpty) {
       return;
     }
     _recordedFrom = _inputs;
@@ -540,51 +577,66 @@ final class Syncer {
     _emit(SyncStatus.live(profile.server, peers.lock));
   }
 
-  Future<void> _rotate({required String? excluding}) async {
-    if (_rotating || _profile == null) {
-      return;
-    }
-    _rotating = true;
+  /// A device has left, and any of the others may make the new key.
+  void _rotateUnasked() =>
+      unawaited(_rotate(excluding: null).catchError((Object _) {}));
+
+  Future<void> _rotate({required String? excluding}) =>
+      _profile == null ? Future.value() : _rotating ??= _movingOn(excluding);
+
+  Future<void> _movingOn(String? excluding) async {
     try {
-      final profile = _profile!;
-      final remote = _remote!;
-      final keep = (await remote.devices()).where((d) => d.id != excluding);
-      final next = GroupKey.generate();
-      final moved = remote.withGroup(next.id);
-      await moved.join(
-        profile.device,
-        _keys!.publicKey,
-        await next.seal(utf8.encode(profile.name)),
-      );
-      final carried = _replica.carried;
-      await moved.compact(
-        0,
-        await next.seal(utf8.encode(jsonEncode(carried.toJson()))),
-      );
-      final notices = <String, List<int>>{
-        for (final device in keep)
-          device.id: await DeviceKeys.sealFor(device.publicKey, next.bytes),
-      };
-      try {
-        await remote.move(notices);
-      } on GrpcError catch (error) {
-        if (error.code == StatusCode.failedPrecondition) {
-          await _followMove();
-          return;
-        }
+      while (_profile != null && !await _movedOn(excluding)) {
+        await _pull(adopt: _ready);
+      }
+    } finally {
+      _rotating = null;
+    }
+  }
+
+  /// False when a change came to the group that the next one would not have.
+  Future<bool> _movedOn(String? excluding) async {
+    final profile = _profile!;
+    final remote = _remote!;
+    final keep = (await remote.devices()).where((d) => d.id != excluding);
+    final next = GroupKey.generate();
+    final moved = remote.withGroup(next.id);
+    await moved.join(
+      profile.device,
+      _keys!.publicKey,
+      await next.seal(utf8.encode(profile.name)),
+    );
+    final carried = _replica.carried;
+    final after = _replica.confirmed.seq;
+    await moved.compact(
+      0,
+      await next.seal(utf8.encode(jsonEncode(carried.toJson()))),
+    );
+    final notices = <String, List<int>>{
+      for (final device in keep)
+        device.id: await DeviceKeys.sealFor(device.publicKey, next.bytes),
+    };
+    try {
+      await remote.move(notices, after: after);
+    } on GrpcError catch (error) {
+      if (error.code == StatusCode.aborted) {
+        return false;
+      }
+      if (!error.isMoved) {
         rethrow;
       }
-      await _start(
-        profile.copyWith(
-          key: next.encoded,
-          replica: Replica(confirmed: carried),
-          compacted: 0,
-        ),
-        joining: false,
-      );
-    } finally {
-      _rotating = false;
+      await _followMove();
+      return true;
     }
+    await _start(
+      profile.copyWith(
+        key: next.encoded,
+        replica: Replica(confirmed: carried),
+        compacted: 0,
+      ),
+      joining: false,
+    );
+    return true;
   }
 
   Future<void> _followMove() async {
@@ -600,19 +652,24 @@ final class Syncer {
       return;
     }
     final next = GroupKey(await keys.openSealed(sealed));
+    if (_ready) {
+      _record();
+    }
     await _start(
       profile.copyWith(
         key: next.encoded,
-        replica: Replica(pending: _replica.pending),
+        replica: _replica.following,
         compacted: 0,
       ),
       joining: false,
     );
   }
 
-  /// Saves the sync profile. Saves asked for while one is under way fold into
-  /// the next, and the file is encoded and written on a background isolate,
-  /// since a long history makes it several megabytes.
+  /// Saves the sync profile, once the state that goes with it is saved: with
+  /// an older state beside it, Sickle would take what came last from the others
+  /// for something that was undone here. Saves asked for while one is under way
+  /// fold into the next, and the file is encoded and written on a background
+  /// isolate, since a long history makes it several megabytes.
   Future<void> _save() {
     _saveWanted = true;
     return _saving = _saving
@@ -622,6 +679,7 @@ final class Syncer {
             return;
           }
           _saveWanted = false;
+          await scope.fire(profileFlushed, null).settled;
           await _write(_file.path, profile);
         })
         .catchError((Object _) {});
@@ -633,4 +691,17 @@ final class Syncer {
           ..writeAsStringSync(jsonEncode(profile.toJson()))
           ..renameSync(path);
       });
+}
+
+extension on Object {
+  /// The group has another key by now.
+  bool get isMoved => switch (this) {
+    GrpcError(code: StatusCode.failedPrecondition, message: "moved") => true,
+    _ => false,
+  };
+
+  bool get isBehindASnapshot => switch (this) {
+    GrpcError(code: StatusCode.outOfRange) => true,
+    _ => false,
+  };
 }
