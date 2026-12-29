@@ -5,6 +5,10 @@ globalStyle("*, *::before, *::after", { boxSizing: "border-box" });
 
 globalStyle("html", { height: "100%", WebkitTextSizeAdjust: "100%" });
 
+globalStyle('html[data-covered="true"]', {
+  "@media": { [phone]: { overflow: "hidden", overscrollBehavior: "none" } },
+});
+
 globalStyle(":root", {
   colorScheme: "light dark",
   transition:

@@ -20,7 +20,8 @@ export const sidebar = style({
       padding: "0 12px calc(8px + env(safe-area-inset-bottom))",
       borderRadius: "20px 20px 0 0",
       background: `linear-gradient(${vars.colour.frame}, ${vars.colour.frameDeep})`,
-      boxShadow: "0 -8px 40px rgb(0 0 0 / 0.28)",
+      // The second one goes on below the edge, where a browser's own bar lets the page shine through.
+      boxShadow: `0 -8px 40px rgb(0 0 0 / 0.28), 0 50dvh 0 ${vars.colour.frameDeep}`,
       transform: "translateY(105%)",
       visibility: "hidden",
       transition: `transform 0.38s ${quick}, visibility 0s 0.38s`,
@@ -139,6 +140,7 @@ export const tiers = style({
   minHeight: 0,
   overflowY: "auto",
   overflowX: "clip",
+  overscrollBehavior: "contain",
   scrollbarWidth: "none",
   marginInline: "-2px",
   paddingInline: "2px",

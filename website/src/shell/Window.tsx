@@ -7,6 +7,7 @@ import { Little } from "./Little.tsx";
 import { Peek } from "./Peek.tsx";
 import { PhoneBar } from "./PhoneBar.tsx";
 import { Sidebar } from "./Sidebar.tsx";
+import { useStillPage } from "./still.ts";
 import { Toast } from "./Toast.tsx";
 import * as css from "./window.css.ts";
 
@@ -112,6 +113,7 @@ const Stage = () => {
 
 export const Window = () => {
   const { state, dispatch } = useBrowser();
+  useStillPage(state.isSheetOpen || state.isBarOpen || state.peek !== null);
   useEffect(() => {
     const listen = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
