@@ -15,7 +15,6 @@ final class AppContext {
     let translator = Translator()
     let pictureInPicture = PictureInPicture()
     let selfUpdate = SelfUpdate()
-    let screen = Screen()
     private(set) lazy var standings = StandingReporter(store: store) { [weak self] in
         self?.standing
     }

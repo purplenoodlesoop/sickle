@@ -29,7 +29,7 @@ On the Mac, those that use what WebKit offers to extensions. They install from t
 
 By itself. While it’s open it hears of a newer Sickle the moment there is one, and shows a line at the bottom of the sidebar. One click installs it and brings your windows and tabs back. If that would stop a download, close a private window or lose what you typed on a page, it says so first.
 
-A Mac that nobody has touched for ten minutes, and whose screen is dark, doesn’t wait for the click, unless something would be lost or a page is playing. On Android you always tap, since installing closes the app. The first time, Android wants to know whether Sickle may install apps.
+A Mac that nobody has touched for ten minutes, and whose screen is dark, doesn’t wait for the click, unless something would be lost or a page is playing. On Android 12 and later the new version goes in once you have left Sickle; older Android asks you each time. The first time, Android wants to know whether Sickle may install apps.
 
 ## What does it cost?
 

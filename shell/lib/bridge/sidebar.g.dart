@@ -1497,7 +1497,6 @@ class CoreChange {
 /// What a restart would cost now, and whether somebody would see it.
 class WindowStanding {
   WindowStanding({
-    required this.watched,
     required this.busy,
     required this.downloads,
     required this.privateWindows,
@@ -1505,8 +1504,6 @@ class WindowStanding {
     required this.typedPages,
     required this.capturingPages,
   });
-
-  bool watched;
 
   bool busy;
 
@@ -1522,7 +1519,6 @@ class WindowStanding {
 
   List<Object?> _toList() {
     return <Object?>[
-      watched,
       busy,
       downloads,
       privateWindows,
@@ -1539,13 +1535,12 @@ class WindowStanding {
   static WindowStanding decode(Object result) {
     result as List<Object?>;
     return WindowStanding(
-      watched: result[0]! as bool,
-      busy: result[1]! as bool,
-      downloads: result[2]! as int,
-      privateWindows: result[3]! as int,
-      littleWindows: result[4]! as int,
-      typedPages: result[5]! as int,
-      capturingPages: result[6]! as int,
+      busy: result[0]! as bool,
+      downloads: result[1]! as int,
+      privateWindows: result[2]! as int,
+      littleWindows: result[3]! as int,
+      typedPages: result[4]! as int,
+      capturingPages: result[5]! as int,
     );
   }
 
@@ -1558,8 +1553,7 @@ class WindowStanding {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(watched, other.watched) &&
-        _deepEquals(busy, other.busy) &&
+    return _deepEquals(busy, other.busy) &&
         _deepEquals(downloads, other.downloads) &&
         _deepEquals(privateWindows, other.privateWindows) &&
         _deepEquals(littleWindows, other.littleWindows) &&
@@ -1573,7 +1567,7 @@ class WindowStanding {
 
   @override
   String toString() {
-    return 'WindowStanding(watched: $watched, busy: $busy, downloads: $downloads, privateWindows: $privateWindows, littleWindows: $littleWindows, typedPages: $typedPages, capturingPages: $capturingPages)';
+    return 'WindowStanding(busy: $busy, downloads: $downloads, privateWindows: $privateWindows, littleWindows: $littleWindows, typedPages: $typedPages, capturingPages: $capturingPages)';
   }
 }
 

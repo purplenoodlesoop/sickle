@@ -3,23 +3,6 @@ import AppKit
 import XCTest
 
 final class StandingTests: XCTestCase {
-    @MainActor
-    func testTheScreenIsWatchedUnlessItSleepsOrIsAnothersAndSaysWhenThatChanges() {
-        let screen = Screen(asleep: false, ours: true)
-        var changes = 0
-        screen.changed = { changes += 1 }
-        let center = NSWorkspace.shared.notificationCenter
-        XCTAssertTrue(screen.watched)
-        center.post(name: NSWorkspace.screensDidSleepNotification, object: nil)
-        XCTAssertFalse(screen.watched)
-        center.post(name: NSWorkspace.sessionDidResignActiveNotification, object: nil)
-        center.post(name: NSWorkspace.screensDidWakeNotification, object: nil)
-        XCTAssertFalse(screen.watched)
-        center.post(name: NSWorkspace.sessionDidBecomeActiveNotification, object: nil)
-        XCTAssertTrue(screen.watched)
-        XCTAssertEqual(changes, 4)
-    }
-
     /// If the sandbox kept this from Sickle, it would never know that nobody is there.
     func testTheSystemTellsTheSandboxOfTheLastTouch() throws {
         let anything = try XCTUnwrap(CGEventType(rawValue: ~0))

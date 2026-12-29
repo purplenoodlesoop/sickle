@@ -1,14 +1,13 @@
 import AppKit
 import WebKit
 
-/// What an update asks before it restarts Sickle: whether anybody would see it, and what
+/// What an update asks before it restarts Sickle: whether it would come in between, and what
 /// would not be there again afterwards.
 extension AppContext {
     var standing: WindowStanding {
         let shown = windows.controllers.compactMap(\.window)
         let open = registry.live.filter { !$0.isPrivate }
         return WindowStanding(
-            watched: screen.watched,
             busy: NSApp.modalWindow != nil
                 || !registry.playing.isEmpty
                 || pictureInPicture.isShowing
@@ -27,7 +26,6 @@ extension AppContext {
 
     func wireStanding() {
         store.standing = { [weak self] in self?.standing }
-        screen.changed = { [weak self] in self?.standings.changed() }
         standings.changed()
     }
 

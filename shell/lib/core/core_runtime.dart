@@ -27,7 +27,6 @@ class SwiftEngine implements core.Engine {
 
 extension on WindowStanding {
   Standing get model => Standing(
-    watched: watched,
     busy: busy,
     downloads: downloads,
     privateWindows: privateWindows,

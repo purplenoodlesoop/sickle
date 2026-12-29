@@ -5,7 +5,6 @@ part "standing.freezed.dart";
 @freezed
 abstract class Standing with _$Standing {
   const factory Standing({
-    @Default(false) bool watched,
     @Default(false) bool busy,
     @Default(0) int downloads,
     @Default(0) int privateWindows,

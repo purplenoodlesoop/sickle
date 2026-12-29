@@ -21,14 +21,14 @@ typedef Conditions = ({
 
 final conditions = Store<Conditions>.accum(
   (_) => (
-    standing: () async => const Standing(watched: true),
+    standing: () async => const Standing(busy: true),
     allowed: () async => true,
   ),
 );
 
 final standing = Store<Standing>.accum((ctx) {
   ctx.on(stood).set((now) => now);
-  return const Standing(watched: true);
+  return const Standing(busy: true);
 });
 
 final following = Store<bool>.accum((ctx) {
@@ -122,9 +122,6 @@ class Updating {
   // ignore: do_not_use_environment
   static const _eagerly = bool.fromEnvironment("SICKLE_UPDATE_EAGERLY");
 
-  static bool _unattended(Standing now) =>
-      now.free && (_eagerly || !now.watched);
-
   static Set<StoreOverride> asked(Conditions now) => {
     conditions.overrideWith(Store.accum((_) => now)),
     ..._overrides,
@@ -152,21 +149,21 @@ class Updating {
         ),
       ),
     ),
-    updateFree.overrideWith(Store.derive((s) => _unattended(standing(s)))),
+    updateFree.overrideWith(Store.derive((s) => standing(s).free)),
     updateInstaller.overrideWith(
       Store.accum(
         (ctx) => CarefulInstaller((installer) async {
           final now = await ctx.read(conditions).standing();
           final agreed = ctx.read(consent);
           if (agreed is! ConsentGiven) {
-            return _unattended(now) && await installer.unattended();
+            return now.free && await installer.unattended();
           }
           if (now.within(agreed.standing)) {
             return true;
           }
           standingWorsened(ctx, now);
           return false;
-        }, () async => _unattended(await ctx.read(conditions).standing())),
+        }, () async => (await ctx.read(conditions).standing()).free),
       ),
     ),
   };

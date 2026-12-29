@@ -108,7 +108,6 @@ void main() {
 
   final reasons = <String, void Function(_Mac)>{
     "somebody was at the Mac": (mac) => mac.idle = 599,
-    "the screen is on": (mac) => mac.now = const Standing(watched: true),
     "something plays or asks": (mac) => mac.now = const Standing(busy: true),
     "a download runs": (mac) => mac.now = const Standing(downloads: 1),
     "a private window is open": (mac) =>
@@ -135,7 +134,7 @@ void main() {
   testWidgets("one click installs when nothing is lost by it", (tester) async {
     final mac = _Mac()
       ..idle = 0
-      ..now = const Standing(watched: true, busy: true);
+      ..now = const Standing(busy: true);
     await tester.pumpWidget(mac.sign);
     await tester.tap(find.text("Update"));
     await tester.pumpAndSettle();
@@ -144,7 +143,7 @@ void main() {
 
   testWidgets("what would be lost is asked about, and again when there is "
       "more of it by the time the release is here", (tester) async {
-    final mac = _Mac()..now = const Standing(watched: true, downloads: 1);
+    final mac = _Mac()..now = const Standing(downloads: 1);
     await tester.pumpWidget(mac.sign);
     await tester.tap(find.text("Update"));
     await tester.pumpAndSettle();
@@ -180,7 +179,7 @@ void main() {
   });
 
   testWidgets("not now leaves everything as it is", (tester) async {
-    final mac = _Mac()..now = const Standing(watched: true, downloads: 1);
+    final mac = _Mac()..now = const Standing(downloads: 1);
     await tester.pumpWidget(mac.sign);
     await tester.tap(find.text("Update"));
     await tester.pumpAndSettle();

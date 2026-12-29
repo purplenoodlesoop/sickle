@@ -359,7 +359,6 @@ abstract class CoreEvents {
 /// What a restart would cost now, and whether somebody would see it.
 class WindowStanding {
   WindowStanding({
-    required this.watched,
     required this.busy,
     required this.downloads,
     required this.privateWindows,
@@ -367,7 +366,6 @@ class WindowStanding {
     required this.typedPages,
     required this.capturingPages,
   });
-  bool watched;
   bool busy;
   int downloads;
   int privateWindows;

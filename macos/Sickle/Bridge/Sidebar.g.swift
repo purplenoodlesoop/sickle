@@ -1351,7 +1351,6 @@ nonisolated struct CoreChange: Hashable, CustomStringConvertible {
 ///
 /// Generated class from Pigeon that represents data sent in messages.
 nonisolated struct WindowStanding: Hashable, CustomStringConvertible {
-  var watched: Bool
   var busy: Bool
   var downloads: Int64
   var privateWindows: Int64
@@ -1362,16 +1361,14 @@ nonisolated struct WindowStanding: Hashable, CustomStringConvertible {
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
   static func fromList(_ pigeonVar_list: [Any?]) -> WindowStanding? {
-    let watched = pigeonVar_list[0] as! Bool
-    let busy = pigeonVar_list[1] as! Bool
-    let downloads = pigeonVar_list[2] as! Int64
-    let privateWindows = pigeonVar_list[3] as! Int64
-    let littleWindows = pigeonVar_list[4] as! Int64
-    let typedPages = pigeonVar_list[5] as! Int64
-    let capturingPages = pigeonVar_list[6] as! Int64
+    let busy = pigeonVar_list[0] as! Bool
+    let downloads = pigeonVar_list[1] as! Int64
+    let privateWindows = pigeonVar_list[2] as! Int64
+    let littleWindows = pigeonVar_list[3] as! Int64
+    let typedPages = pigeonVar_list[4] as! Int64
+    let capturingPages = pigeonVar_list[5] as! Int64
 
     return WindowStanding(
-      watched: watched,
       busy: busy,
       downloads: downloads,
       privateWindows: privateWindows,
@@ -1382,7 +1379,6 @@ nonisolated struct WindowStanding: Hashable, CustomStringConvertible {
   }
   func toList() -> [Any?] {
     return [
-      watched,
       busy,
       downloads,
       privateWindows,
@@ -1395,12 +1391,11 @@ nonisolated struct WindowStanding: Hashable, CustomStringConvertible {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
-    return SidebarPigeonInternal.deepEquals(lhs.watched, rhs.watched) && SidebarPigeonInternal.deepEquals(lhs.busy, rhs.busy) && SidebarPigeonInternal.deepEquals(lhs.downloads, rhs.downloads) && SidebarPigeonInternal.deepEquals(lhs.privateWindows, rhs.privateWindows) && SidebarPigeonInternal.deepEquals(lhs.littleWindows, rhs.littleWindows) && SidebarPigeonInternal.deepEquals(lhs.typedPages, rhs.typedPages) && SidebarPigeonInternal.deepEquals(lhs.capturingPages, rhs.capturingPages)
+    return SidebarPigeonInternal.deepEquals(lhs.busy, rhs.busy) && SidebarPigeonInternal.deepEquals(lhs.downloads, rhs.downloads) && SidebarPigeonInternal.deepEquals(lhs.privateWindows, rhs.privateWindows) && SidebarPigeonInternal.deepEquals(lhs.littleWindows, rhs.littleWindows) && SidebarPigeonInternal.deepEquals(lhs.typedPages, rhs.typedPages) && SidebarPigeonInternal.deepEquals(lhs.capturingPages, rhs.capturingPages)
   }
 
   func hash(into hasher: inout Hasher) {
     hasher.combine("WindowStanding")
-    SidebarPigeonInternal.deepHash(value: watched, hasher: &hasher)
     SidebarPigeonInternal.deepHash(value: busy, hasher: &hasher)
     SidebarPigeonInternal.deepHash(value: downloads, hasher: &hasher)
     SidebarPigeonInternal.deepHash(value: privateWindows, hasher: &hasher)
@@ -1410,7 +1405,7 @@ nonisolated struct WindowStanding: Hashable, CustomStringConvertible {
   }
 
   public var description: String {
-    return "WindowStanding(watched: \(String(describing: watched)), busy: \(String(describing: busy)), downloads: \(String(describing: downloads)), privateWindows: \(String(describing: privateWindows)), littleWindows: \(String(describing: littleWindows)), typedPages: \(String(describing: typedPages)), capturingPages: \(String(describing: capturingPages)))"
+    return "WindowStanding(busy: \(String(describing: busy)), downloads: \(String(describing: downloads)), privateWindows: \(String(describing: privateWindows)), littleWindows: \(String(describing: littleWindows)), typedPages: \(String(describing: typedPages)), capturingPages: \(String(describing: capturingPages)))"
   }
 }
 
