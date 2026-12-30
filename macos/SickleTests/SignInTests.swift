@@ -46,6 +46,31 @@ final class SignInPlaceTests: XCTestCase {
     }
 }
 
+final class PasswordAppsTests: XCTestCase {
+    func testAnAppWithSeveralCopiesIsAskedOnceAndTheInstalledOneAnswers() {
+        let apps = [
+            ("example.vault", "file:///private/tmp/build/Vault.app"),
+            ("example.keys", "file:///private/tmp/build/Keys.app"),
+            ("example.vault", "file:///Applications/Vault.app"),
+        ]
+        let asked = PasswordApps.oneOfEach(apps, bundle: \.0, place: \.1).map(\.1)
+        XCTAssertEqual(
+            asked, ["file:///private/tmp/build/Keys.app", "file:///Applications/Vault.app"]
+        )
+    }
+
+    func testANameIsShownOnlyWhereTheUserNameRepeats() throws {
+        let said = """
+        {"offers": [{"id": "1", "username": "ann", "name": "Work"},
+                    {"id": "2", "username": "ann", "name": "Home"},
+                    {"id": "3", "username": "ben", "name": "Shop"},
+                    {"id": "4", "username": "ann"}]}
+        """
+        let answer = try JSONDecoder().decode(PasswordAnswer.self, from: Data(said.utf8))
+        XCTAssertEqual(answer.offers?.map(answer.telling), ["Work", "Home", nil, nil])
+    }
+}
+
 /// The script against a real page, clicked with real events in a window that is off the screen.
 @MainActor
 final class SignInScriptTests: XCTestCase, WKNavigationDelegate, WKScriptMessageHandler {
