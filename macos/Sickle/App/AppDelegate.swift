@@ -5,14 +5,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var shortcuts: Shortcuts?
     private var clock: Timer?
     private var hotKey: GlobalHotKey?
+    private let links = ExternalLinks()
 
     func applicationWillFinishLaunching(_: Notification) {
-        NSAppleEventManager.shared().setEventHandler(
-            self,
-            andSelector: #selector(handleGetURL(_:with:)),
-            forEventClass: AEEventClass(kInternetEventClass),
-            andEventID: AEEventID(kAEGetURL)
-        )
+        links.listen()
     }
 
     /// A switch left open when Sickle lost focus never sees Control released; it is
@@ -53,6 +49,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         registerHotKey()
         installMonitors()
         context.store.whenReady { context.windows.restore() }
+        links.start(in: context)
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { context.overlay.start() }
         clock = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.context?.tick(at: Date()) }
@@ -197,26 +194,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return .terminateLater
     }
 
-    @objc private func handleGetURL(
-        _ event: NSAppleEventDescriptor,
-        with _: NSAppleEventDescriptor
-    ) {
-        guard let text = event.paramDescriptor(forKeyword: AEKeyword(keyDirectObject))?.stringValue,
-              let url = URL(string: text)
-        else { return }
-        context?.openExternal(url, sourceApp: Self.sourceApp)
-    }
-
     func application(_: NSApplication, open urls: [URL]) {
         for url in urls {
-            context?.openExternal(url, sourceApp: Self.sourceApp)
+            links.take(url, from: NSAppleEventManager.shared().currentAppleEvent)
         }
-    }
-
-    private static var sourceApp: String? {
-        let front = NSWorkspace.shared.frontmostApplication
-        guard front?.bundleIdentifier != Bundle.main.bundleIdentifier else { return nil }
-        return front?.bundleIdentifier
     }
 }
 

@@ -92,7 +92,8 @@
             {
                 URL(string: String(text)).map { context.openExternal(
                     $0,
-                    sourceApp: "app.sickle.open"
+                    sourceApp: "app.sickle.open",
+                    inFront: true
                 ) }
             }
         }

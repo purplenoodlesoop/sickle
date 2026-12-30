@@ -19,6 +19,7 @@ final class AppContext {
         self?.standing
     }
 
+    private(set) lazy var plays = PlayWatch { [weak self] in self?.standings.changed() }
     let notifications = NotificationHost()
     let overlay = OverlayController()
     var shortcuts: Shortcuts?
@@ -139,13 +140,18 @@ final class AppContext {
         return tab.id
     }
 
-    func openExternal(_ url: URL, sourceApp: String?) {
+    func openExternal(_ url: URL, sourceApp: String?, inFront: Bool) {
         let routed = Router(state: store.state)
             .route(url, sourceApp: sourceApp, from: windows.standard?.spaceID, allowLittle: true)
+        let isLittle = routed.flatMap { $0.byRule ? $0.littleWindow : nil }
+            ?? (store.state.settings.externalLinks == .littleWindow)
+        if isLittle {
+            windows.openLittle(url, sourceApp: sourceApp, focusing: inFront)
+            return
+        }
+        if inFront { windows.comeForward() }
         if let routed, routed.byRule {
             place(url, as: routed, sourceApp: sourceApp)
-        } else if store.state.settings.externalLinks == .littleWindow {
-            windows.openLittle(url, sourceApp: sourceApp)
         } else {
             open(url, in: windows.standard?.spaceID)
         }

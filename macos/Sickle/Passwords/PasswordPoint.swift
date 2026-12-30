@@ -25,6 +25,15 @@ nonisolated struct PasswordAnswer: Codable {
     nonisolated struct Offer: Codable {
         var id: String
         var username: String
+        /// What the app calls the entry. It is told before anything is unlocked, so an app
+        /// sends it only for entries that share a user name on the page.
+        var name: String?
+    }
+
+    /// The name of an offer that its user name alone does not tell from another.
+    func telling(_ offer: Offer) -> String? {
+        let alike = (offers ?? []).filter { $0.username == offer.username }
+        return alike.count > 1 ? offer.name.flatMap { $0.isEmpty ? nil : $0 } : nil
     }
 }
 

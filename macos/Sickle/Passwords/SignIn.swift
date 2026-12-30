@@ -97,7 +97,8 @@ final class SignIn {
         if !offers.isEmpty {
             return offers.map { offer in
                 OfferPanel.Row(
-                    title: offer.username, detail: "\(offer.app.localizedName) · \(place.host)",
+                    title: offer.username,
+                    detail: "\(offer.app.localizedName) · \(offer.name ?? place.host)",
                     hint: offer.app.bundleIdentifier
                 ) { [weak self] in self?.pick(offer) }
             }

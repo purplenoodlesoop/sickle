@@ -40,6 +40,7 @@ extension TabHost {
             },
         ]
         observeCapture()
+        sound = SoundWatch(webView) { [weak self] in self.map { $0.loadingChanged($0) } }
     }
 
     private func observeCapture() {
@@ -48,6 +49,12 @@ extension TabHost {
                 MainActor.assumeIsolated { self.map { $0.loadingChanged($0) } }
             }
         }
+    }
+
+    /// Heard, or a film without its sound that stands on the screen.
+    var isPlaying: Bool {
+        audible || sound?.isAudible == true
+            || media.playing && media.hasVideo && (webView as? PageView)?.isShown == true
     }
 
     func applyZoom(for url: URL) {

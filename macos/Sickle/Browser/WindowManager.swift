@@ -87,11 +87,11 @@ final class WindowManager {
         if forExtensions {
             context.extensions.controller.didOpenWindow(controller)
         }
-        controller.showWindow(nil)
         if focusing {
+            controller.showWindow(nil)
             controller.window?.makeKeyAndOrderFront(nil)
         } else {
-            controller.window?.orderFront(nil)
+            controller.window?.orderFrontRegardless()
         }
         controller.arrive()
         Trace.mark("little window shown")
@@ -215,5 +215,18 @@ final class WindowManager {
         let open = controllers.filter { $0.space?.isPrivate != true }
         return open.first { $0 === active } ?? open.first { $0.window?.isKeyWindow ?? false }
             ?? open.last
+    }
+}
+
+extension WindowManager {
+    /// Whatever became of the window meanwhile: closed, in the Dock, or on another desktop.
+    func comeForward() {
+        NSApp.activate()
+        guard let window = standard?.window else {
+            restore()
+            return
+        }
+        window.deminiaturize(nil)
+        window.makeKeyAndOrderFront(nil)
     }
 }
