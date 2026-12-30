@@ -17,13 +17,13 @@ concurrency:
 
 jobs:
   check:
-    uses: purplenoodlesoop/core-flake/.github/workflows/check.yml@757bdc21bdba7e77c9446fcb794c9bc062bc7be4
+    uses: purplenoodlesoop/core-flake/.github/workflows/check.yml@17e693cf979f50b588030be326e45a41c2f43ab8
     with:
       parts: '["checks","core","shell","shell-apk","sync-vm"]'
       minutes: 45
 
   mac:
-    uses: purplenoodlesoop/core-flake/.github/workflows/elsewhere.yml@757bdc21bdba7e77c9446fcb794c9bc062bc7be4
+    uses: purplenoodlesoop/core-flake/.github/workflows/elsewhere.yml@17e693cf979f50b588030be326e45a41c2f43ab8
     with:
       name: mac
       machine: xcode-27
