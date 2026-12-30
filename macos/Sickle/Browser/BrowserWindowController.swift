@@ -95,6 +95,13 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         split.splitView.setPosition(width, ofDividerAt: 0)
     }
 
+    /// A window that was restored hidden gets its sidebar only now.
+    func comeForward() {
+        if sidebarController == nil { showWindow(nil) }
+        window?.deminiaturize(nil)
+        window?.makeKeyAndOrderFront(nil)
+    }
+
     var space: Space? { context.store.state.space(spaceID) }
 
     var gradientLayer: CAGradientLayer? { split.splitView.layer as? CAGradientLayer }

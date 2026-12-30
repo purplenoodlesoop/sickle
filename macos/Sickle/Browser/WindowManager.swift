@@ -9,19 +9,22 @@ final class WindowManager {
 
     func attach(_ context: AppContext) {
         self.context = context
+        _ = context.store.observe { [weak self] previous, state in
+            guard previous.spaces != state.spaces else { return }
+            self?.leaveLostSpaces(state)
+        }
     }
 
     func restore(showing: Bool = true) {
         guard let context else { return }
         let state = context.store.state
-        let spaces = state.session.openSpaces
-            .filter { id in state.liveSpaces.contains { $0.id == id } }
-        let active = state.session.activeSpace
-            .flatMap { id in state.liveSpaces.first { $0.id == id } }
-        let fallback = active ?? state.liveSpaces.first
-        let toOpen = spaces.isEmpty ? fallback.map { [$0.id] } ?? [] : spaces
-        for id in toOpen {
+        let restored = state.restoredSpaces
+        for id in restored {
             open(id, showing: showing)
+        }
+        // What is open and has no window would ask for one at every start.
+        for id in state.session.openSpaces where controller(for: id) == nil {
+            context.store.dispatch(.space(.hide(id)))
         }
         guard showing, let activeID = state.session.activeSpace,
               let controller = controller(for: activeID) else { return }
@@ -171,7 +174,7 @@ final class WindowManager {
             shown.window?.makeKeyAndOrderFront(nil)
         } else if let window = standard {
             show(space, in: window)
-            window.window?.makeKeyAndOrderFront(nil)
+            window.comeForward()
         } else {
             open(space)
         }
@@ -222,11 +225,23 @@ extension WindowManager {
     /// Whatever became of the window meanwhile: closed, in the Dock, or on another desktop.
     func comeForward() {
         NSApp.activate()
-        guard let window = standard?.window else {
+        guard let standard else {
             restore()
             return
         }
-        window.deminiaturize(nil)
-        window.makeKeyAndOrderFront(nil)
+        standard.comeForward()
+    }
+
+    /// A window whose Space was archived or removed, here or on another device, would stay with
+    /// nothing in it. It goes to another Space, and closes if each of those has a window.
+    private func leaveLostSpaces(_ state: State) {
+        guard !state.liveSpaces.isEmpty else { return }
+        for window in controllers where !state.isShowable(window.spaceID) {
+            if let next = state.successor(besides: Set(controllers.map(\.spaceID))) {
+                show(next, in: window)
+            } else {
+                window.close()
+            }
+        }
     }
 }
