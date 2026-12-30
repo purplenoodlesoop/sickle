@@ -8,7 +8,8 @@ class EmptySpace extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final empty = context.state(tiers)?.selected == null;
+    final shown = context.state(tiers);
+    final empty = shown != null && shown.selected == null;
     final palette = context.palette;
     return IgnorePointer(
       child: AnimatedOpacity(
