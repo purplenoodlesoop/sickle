@@ -65,6 +65,7 @@ final class TabHost: NSObject {
     ]
 
     var audible: Bool { media.playing && !media.muted }
+    var sound: SoundWatch?
 
     convenience init(
         id: TabID,

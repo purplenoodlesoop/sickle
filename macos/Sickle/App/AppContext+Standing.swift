@@ -7,9 +7,10 @@ extension AppContext {
     var standing: WindowStanding {
         let shown = windows.controllers.compactMap(\.window)
         let open = registry.live.filter { !$0.isPrivate }
+        let isWatched = plays.isInUse(playing: registry.live.contains(where: \.isPlaying))
         return WindowStanding(
-            busy: NSApp.modalWindow != nil
-                || !registry.playing.isEmpty
+            busy: isWatched
+                || NSApp.modalWindow != nil
                 || pictureInPicture.isShowing
                 || registry.signIn.isBusy
                 || PasswordAppsWindow.isOpen

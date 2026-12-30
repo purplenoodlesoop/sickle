@@ -19,6 +19,7 @@ final class AppContext {
         self?.standing
     }
 
+    private(set) lazy var plays = PlayWatch { [weak self] in self?.standings.changed() }
     let notifications = NotificationHost()
     let overlay = OverlayController()
     var shortcuts: Shortcuts?
