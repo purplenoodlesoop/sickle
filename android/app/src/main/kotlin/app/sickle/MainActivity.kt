@@ -93,7 +93,7 @@ class MainActivity :
         window.decorView.setBackgroundColor(getColor(R.color.launcher_background))
         fitAround(root, page, barSlot)
 
-        val runtime = GeckoRuntime.getDefault(this)
+        val runtime = Engine.of(this)
         media = MediaNotice(this)
         kept = Kept(File(filesDir, "pages"))
         pages =
@@ -270,7 +270,7 @@ class MainActivity :
 
     override fun clearData(host: String?) {
         kept.clear()
-        val storage = GeckoRuntime.getDefault(this).storageController
+        val storage = Engine.of(this).storageController
         if (host == null) {
             storage.clearData(StorageController.ClearFlags.ALL)
         } else {
@@ -346,7 +346,7 @@ class MainActivity :
             val address = pages.shown?.let(pages::extensionTab)?.let(blocker::popupUrl)
             if (peekSession == null && address != null) {
                 val popup = GeckoSession()
-                popup.open(GeckoRuntime.getDefault(this))
+                popup.open(Engine.of(this))
                 view.setSession(popup)
                 popup.loadUri(address)
                 peekSession = popup
@@ -377,7 +377,7 @@ class MainActivity :
                         lifecycleScope.launch { runCatching { events?.peeked(at, title) } }
                     }
                 }
-            session.open(GeckoRuntime.getDefault(this))
+            session.open(Engine.of(this))
             view.setSession(session)
             session.loadUri(url)
             peekSession = session
@@ -446,6 +446,11 @@ class MainActivity :
         } else {
             startActivity(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        Engine.revive()
     }
 
     override fun onStop() {
