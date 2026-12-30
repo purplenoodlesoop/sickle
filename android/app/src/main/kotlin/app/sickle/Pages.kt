@@ -26,6 +26,7 @@ class Pages(
     private val shownChanged: (PageState?) -> Unit,
     private val media: MediaNotice,
     private val kept: Kept,
+    private val filling: Filling,
     pickFiles: (Array<String>, Boolean, (List<android.net.Uri>) -> Unit) -> Unit,
     requestAndroid: (Array<String>, (Boolean) -> Unit) -> Unit,
 ) {
@@ -230,8 +231,7 @@ class Pages(
         sessions.values.forEach { it.setActive(it === session) }
         view.visibility = if (session == null) android.view.View.INVISIBLE else android.view.View.VISIBLE
         if (view.session !== session) {
-            view.releaseSession()
-            if (session != null) view.setSession(session)
+            filling.show(view, session, private = privates[id] == true)
             if (id != null) awaitPaint(id, 12)
         }
         shown = id

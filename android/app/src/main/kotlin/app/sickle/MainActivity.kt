@@ -53,6 +53,7 @@ class MainActivity :
     private var peekSession: GeckoSession? = null
     private lateinit var media: MediaNotice
     private lateinit var kept: Kept
+    private lateinit var filling: Filling
     private var launch: Launch? = null
 
     private val back =
@@ -82,7 +83,8 @@ class MainActivity :
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
-        page = GeckoView(this)
+        filling = Filling(this)
+        page = filling.view(this)
         barSlot = PassThrough(this).apply { id = View.generateViewId() }
         root = FrameLayout(this)
         root.addView(page, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
@@ -94,7 +96,8 @@ class MainActivity :
         val runtime = GeckoRuntime.getDefault(this)
         media = MediaNotice(this)
         kept = Kept(File(filesDir, "pages"))
-        pages = Pages(runtime, page, lifecycleScope, { events }, {}, media, kept, ::pickFiles, ::requestAndroid)
+        pages =
+            Pages(runtime, page, lifecycleScope, { events }, {}, media, kept, filling, ::pickFiles, ::requestAndroid)
         blocker = Blocker(runtime)
         pages.onFullScreen = ::fullScreen
         pages.onOrientation = { landscape ->
@@ -324,6 +327,7 @@ class MainActivity :
         url: String?,
         top: Double,
     ) {
+        if (url == null || peekSession == null) filling.leave()
         if (url == null) {
             peekSession?.close()
             peekSession = null
@@ -331,7 +335,7 @@ class MainActivity :
             peekView = null
             return
         }
-        val view = peekView ?: GeckoView(this).also { peekView = it }
+        val view = peekView ?: filling.view(this).also { peekView = it }
         val margin = (top * resources.displayMetrics.density).toInt()
         if (view.parent == null) {
             root.addView(view, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT).apply { topMargin = margin })
@@ -447,6 +451,11 @@ class MainActivity :
     override fun onStop() {
         pages.tell()
         super.onStop()
+    }
+
+    override fun finish() {
+        filling.leave()
+        super.finish()
     }
 
     override fun onDestroy() {

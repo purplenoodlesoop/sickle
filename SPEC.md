@@ -47,7 +47,7 @@ One repository: the Dart core (`core/`), the Flutter interface (`shell/`), and o
 
 ### 2.5 Not provided
 
-- Password manager. Sickle keeps no passwords and offers to save none; on the Mac a password manager's own app can fill them in (section 9).
+- Password manager. Sickle keeps no passwords and offers to save none itself. On the Mac a password manager's own app can fill them in (section 9). On Android the one that is chosen for the system's autofill fills in the login forms of the page that is looked at, frames included, and may keep what was typed into them, except in a private tab.
 - Bookmarks. Pinned tabs and folders replace them.
 - Browser-level accounts. Sync needs none (section 7.2).
 - Fraudulent-site warnings. WebKit's own warning, on by default for embedders, is switched off; blocklists cover known malware domains; no URL check leaves the machine.
