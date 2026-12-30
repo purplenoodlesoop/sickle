@@ -186,7 +186,7 @@ const Links = () => {
               dispatch({ kind: "little", path: pathOfTab(soup.id) });
             }}
           >
-            recipes.example/lentil-soup
+            recipes.example/soup
           </a>
         </div>
       </div>
@@ -206,7 +206,7 @@ const Links = () => {
           }}
           path={pathOfTab(soup.id)}
         >
-          recipes.example/lentil-soup
+          recipes.example/soup
         </Try>
       </div>
     </div>
