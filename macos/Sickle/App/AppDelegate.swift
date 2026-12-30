@@ -99,6 +99,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func registerHotKey() {
+        #if DEBUG
+            // The key belongs to the Sickle that is in use.
+            if Trial.isOn { return }
+        #endif
         guard let context else { return }
         hotKey?.register(Command.shortcut(
             for: .openLittle,

@@ -99,6 +99,7 @@
             case "address": window.focusCommandBar(query: window.selectedTab?.url.absoluteString)
             case "switcher": context.overlay.switcherStep(in: window, by: 1)
             case "drive": Task { await drive(window, context) }
+            case "windows": Task { await driveWindows(context) }
             case "private": context.windows.openPrivate(url: window.selectedTab?.url)
             case "boosts": window.toggleBoosts()
             case "dismiss": context.overlay.dismiss()

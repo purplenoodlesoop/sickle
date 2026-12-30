@@ -83,13 +83,27 @@ in
   };
 
   build-debug = task {
-    about = "Build the Debug Sickle.app, the one that answers the SICKLE_SNAPSHOT development hooks";
+    about = "Build the Debug Sickle.app, \"Sickle trial\": it answers the SICKLE_SNAPSHOT development hooks, and has a profile of its own, no Dock icon and no window on a screen";
     on = "darwin";
     tools = xcodeTools;
     run = ''
       SICKLE_UPDATES=
       ${xcode "Debug" "build"}
       printf '%s\n' "${derived}/Build/Products/Debug/Sickle.app"
+    '';
+  };
+
+  trial = task {
+    about = "Build Sickle trial and run it out of sight beside the Sickle in use, until it is stopped; SICKLE_TRIAL_PROFILE is the profile it begins with, SICKLE_SNAPSHOT and the variables after it what it does";
+    on = "darwin";
+    tools = [ parts.build-debug ];
+    run = ''
+      build-debug >&2
+      app="${derived}/Build/Products/Debug/Sickle.app"
+      # Not one of the apps that macOS knows and offers.
+      /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister \
+        -u "$app" 2>/dev/null || true
+      exec "$app/Contents/MacOS/Sickle" "$@"
     '';
   };
 

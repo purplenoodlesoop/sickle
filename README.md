@@ -71,6 +71,8 @@ Then type its address under Settings, Sync, on the first device, and link the ot
 
 `nix fmt` formats, `nix flake check` runs every check, and `nix run .#swift-test` the tests in Swift. `nix run .#generate` writes all generated code, and `nix run .#deps` the lock files. The Dart checks are quicker in the working tree, with `nix run .#dart-check`.
 
+To try a change on the Mac, `nix run .#trial` builds and runs a copy beside the Sickle in use. It is called Sickle trial, has a profile of its own and no Dock icon, and its windows lie outside every screen; the `SICKLE_SNAPSHOT` variables in `macos/Sickle/App/DevelopmentSnapshot*.swift` drive it and take its pictures.
+
 ## Releasing it
 
 The Mac app is made on a Mac and the APK on Linux, both from one commit whose time is their build number. The keys that sign them are on the releaser's Mac and never in the CI.
