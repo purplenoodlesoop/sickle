@@ -57,41 +57,41 @@ const Demo = () => {
 const steps = [
   {
     title: "Run the server",
-    text: "One program and one file. On NixOS it’s a module of three lines.",
+    text: "It’s one program and one file, or a three-line module on NixOS.",
   },
   {
     title: "Start on one device",
-    text: "It makes the key. The key never goes to the server.",
+    text: "It creates the key, which never goes to the server.",
   },
   {
     title: "Link the others",
-    text: "Scan a code, or type four digits. They’re good for two minutes and three tries.",
+    text: "Scan a code, or type a four-digit PIN that’s good for two minutes and three tries.",
   },
 ] as const;
 
 export const Sync = () => (
   <article>
     <header class={css.head}>
-      <h1>Your tabs on every device, by a server that can’t read them</h1>
+      <h1>Sync your tabs through a server that can’t read them</h1>
       <p>
-        Sync goes through a server you run yourself. What leaves a device is sealed first, with a
-        key only your devices have. Type something, and see what arrives.
+        You run the server yourself, and everything that leaves a device is sealed first with a key
+        only your devices have. Type something and see what arrives.
       </p>
       <Demo />
     </header>
     <section class={css.section}>
       <h2>On a phone, the sidebar is a bar</h2>
       <p class={css.lead}>
-        It’s at the bottom, where your thumb is. Swipe it sideways for the next tab, and up for all
-        of them, with the same Spaces, folders and Favorites as on the Mac. This site does so on a
-        phone too.
+        It’s at the bottom, where your thumb is. Swipe it sideways for the next tab or up for all of
+        them, with the same Spaces, folders, and Favorites as on the Mac. This site does the same on
+        a phone.
       </p>
     </section>
     <section class={css.section}>
       <h2>What the server does know</h2>
       <p class={css.lead}>
-        That there’s a group, how many devices are in it and when each was last there, and when a
-        change comes and how long it is. No address, no title, no name.
+        That there’s a group, how many devices are in it, when each was last there, and the time and
+        length of each change. It sees no address, title, or name.
       </p>
     </section>
     <section class={css.section}>

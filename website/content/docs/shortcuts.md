@@ -5,22 +5,22 @@ order: 3
 
 # Shortcuts
 
-Those of the Mac, as they come. You can change each of them in the settings.
+These are the default shortcuts on the Mac, and you can change any of them in the settings.
 
 ## Tabs
 
-| What                                                           | Keys     |
-| -------------------------------------------------------------- | -------- |
-| New tab                                                        | ⌘T       |
-| Close the tab: archive one of Today, put a pinned one to sleep | ⌘W       |
-| Bring back the last archived tab                               | ⇧⌘T      |
-| Pin or unpin                                                   | ⌘D       |
-| Add to Favorites or take out                                   | ⇧⌘D      |
-| Rename                                                         | ⌃⌘R      |
-| Take a pinned tab back to its page                             | ⇧⌘H      |
-| Next and previous tab                                          | ⌥⌘↓ ⌥⌘↑  |
-| First to ninth Favorite                                        | ⌘1 to ⌘9 |
-| Go through the open tabs                                       | ⌃Tab     |
+| What                                                                   | Keys     |
+| ---------------------------------------------------------------------- | -------- |
+| New tab                                                                | ⌘T       |
+| Close the tab (archives a tab in Today, or puts a pinned tab to sleep) | ⌘W       |
+| Reopen the last archived tab                                           | ⇧⌘T      |
+| Pin or unpin                                                           | ⌘D       |
+| Add to or remove from Favorites                                        | ⇧⌘D      |
+| Rename                                                                 | ⌃⌘R      |
+| Return a pinned tab to its page                                        | ⇧⌘H      |
+| Next and previous tab                                                  | ⌥⌘↓ ⌥⌘↑  |
+| First to ninth Favorite                                                | ⌘1 to ⌘9 |
+| Cycle through open tabs                                                | ⌃Tab     |
 
 ## Spaces
 
@@ -40,8 +40,8 @@ Those of the Mac, as they come. You can change each of them in the settings.
 | Show or hide the sidebar       | ⌘S   |
 | The archive                    | ⇧⌘A  |
 | Copy the link                  | ⇧⌘C  |
-| Copy it as Markdown            | ⌥⇧⌘C |
-| Find in the page               | ⌘F   |
+| Copy the link as Markdown      | ⌥⇧⌘C |
+| Find on the page               | ⌘F   |
 | Translate the page             | ⌥⌘T  |
 | Boosts for this site           | ⇧⌘B  |
 

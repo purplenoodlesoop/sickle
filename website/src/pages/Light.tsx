@@ -74,15 +74,15 @@ export const Light = () => (
       <Bars rows={measured.session.rows} title={measured.session.title} />
       <p class={css.small}>
         Measured once, on 24 October 2026, with an early build on an Apple M1 Pro and macOS 26.3.
-        Launch is until Sickle has drawn its sidebar, and until Safari has a window. Power wasn’t
+        Launch is timed until Sickle has drawn its sidebar, or Safari has a window. Power wasn’t
         measured. <code>nix run .#measure</code> does the same on your Mac.
       </p>
     </section>
     <section class={css.section}>
-      <h2>A tab you’ve left alone goes to sleep</h2>
+      <h2>Tabs you leave alone go to sleep</h2>
       <p class={css.lead}>
-        That’s where the difference comes from. Safari had all five pages open. Sickle has the one
-        you’re looking at, and wakes another when you click it: the same address, the same place on
+        That’s why the numbers differ. Safari had all five pages open, while Sickle has the one
+        you’re looking at and wakes another when you click it: the same address, the same place on
         the page, the same way back.
       </p>
       <dl class={css.facts}>
@@ -95,11 +95,11 @@ export const Light = () => (
           <dd>asleep after 12 hours</dd>
         </div>
         <div>
-          <dt>Favorites, and whatever plays or holds a form you haven’t sent</dt>
+          <dt>Favorites, and any tab that’s playing or has an unsent form</dt>
           <dd>awake</dd>
         </div>
       </dl>
     </section>
-    <Next path="/private">And what does it know about you?</Next>
+    <Next path="/private">What does Sickle know about you?</Next>
   </article>
 );
