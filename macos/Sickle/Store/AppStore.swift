@@ -36,7 +36,7 @@ final class AppStore {
     }
 
     func dispatch(_ action: Action) {
-        if case let .archive(.tick(_, live, _, _, _)) = action {
+        if case let .archive(.tick(_, live, _, _, _, _)) = action {
             loaded.formUnion(live)
         }
         link.send(action.event)

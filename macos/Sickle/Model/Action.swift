@@ -50,7 +50,7 @@ nonisolated enum ArchiveAction: Sendable {
     case remove(TabID)
     case tick(
         at: Date, live: Set<TabID>, playing: Set<TabID>, holding: Set<TabID> = [],
-        constrained: Bool = false
+        constrained: Bool = false, strain: Strain = Strain()
     )
 }
 

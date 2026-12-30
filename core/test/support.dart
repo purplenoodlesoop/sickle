@@ -69,12 +69,15 @@ extension Browsing on Scope {
     DateTime at, {
     Iterable<String> live = const [],
     Iterable<String> playing = const [],
+    Iterable<String> holding = const [],
     bool constrained = false,
+    Strain strain = noStrain,
   }) => fire(minuteTicked, (
     at: at,
     live: live.toISet(),
     playing: playing.toISet(),
-    holding: const ISetConst<String>({}),
+    holding: holding.toISet(),
     constrained: constrained,
+    strain: strain,
   )).settled;
 }

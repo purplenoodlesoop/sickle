@@ -59,7 +59,7 @@ extension TabHost: WKScriptMessageHandler {
         case SignInScript.handler:
             signIn?.reported(message, by: self)
         case FormScript.handler:
-            if let dirty = message.body as? Bool { holdingInput = dirty }
+            formReported(message.body)
         case MediaScript.handler:
             if let progress = (message.body as? [String: Any])?["progress"] as? [String: Any] {
                 progressReported(self, TabHost.Playback(progress))
@@ -69,6 +69,13 @@ extension TabHost: WKScriptMessageHandler {
         default:
             break
         }
+    }
+
+    private func formReported(_ body: Any) {
+        guard let body = body as? [String: Any], let frame = body["frame"] as? String,
+              let dirty = body["dirty"] as? Bool else { return }
+        if dirty { typedFrames.insert(frame) } else { typedFrames.remove(frame) }
+        holdingInput = !typedFrames.isEmpty
     }
 
     private func mediaReported(_ state: MediaState, _ frame: WKFrameInfo) {

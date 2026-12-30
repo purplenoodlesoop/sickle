@@ -35,6 +35,7 @@ export "src/state/settings_changes.dart";
 export "src/state/space_changes.dart";
 export "src/state/split_changes.dart";
 export "src/state/state.dart";
+export "src/state/strain.dart";
 export "src/state/tab_changes.dart";
 export "src/sync/engine.dart";
 export "src/sync/ledger.dart";

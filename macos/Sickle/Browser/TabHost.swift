@@ -44,6 +44,8 @@ final class TabHost: NSObject {
     }
 
     var zapping = false
+    /// The frames of the page that hold typed text.
+    var typedFrames: Set<String> = []
     var holdingInput = false {
         didSet { if holdingInput != oldValue { loadingChanged(self) } }
     }

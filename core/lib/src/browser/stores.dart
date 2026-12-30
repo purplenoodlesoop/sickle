@@ -7,6 +7,7 @@ import "package:sickle_core/src/browser/tab_events.dart";
 import "package:sickle_core/src/rules/rule.dart";
 import "package:sickle_core/src/settings/settings.dart";
 import "package:sickle_core/src/space/space.dart";
+import "package:sickle_core/src/state/archive_changes.dart";
 import "package:sickle_core/src/state/records.dart";
 import "package:sickle_core/src/state/settings_changes.dart";
 import "package:sickle_core/src/state/state.dart";
@@ -70,7 +71,15 @@ final engineCommands = Store<int>.accum((ctx) {
     )
     ..on(
       blockingPausedSet,
-    ).queue((_) => sent((engine, _) => engine.reblock(null)));
+    ).queue((_) => sent((engine, _) => engine.reblock(null)))
+    ..on(minuteTicked).queue(
+      (e) => sent((engine, before) async {
+        final busy = e.playing.addAll(e.holding);
+        for (final tab in before.outgrown(busy, e.strain)) {
+          await engine.recreate(tab);
+        }
+      }),
+    );
   return 0;
 });
 
