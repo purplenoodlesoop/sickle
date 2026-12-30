@@ -35,7 +35,7 @@ extension AppContext {
             registry.activate(host.id)
             let home = store.state.space(containing: host.id)
                 .flatMap { windows.controller(for: $0.id) }
-            (home ?? windows.standard)?.window?.makeKeyAndOrderFront(nil)
+            (home ?? windows.standard)?.comeForward()
         }
     }
 }

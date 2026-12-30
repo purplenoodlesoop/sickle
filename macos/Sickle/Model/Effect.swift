@@ -29,9 +29,9 @@ nonisolated extension Set<TabID> {
     var ordered: [TabID] { sorted { $0.rawValue < $1.rawValue } }
 }
 
-nonisolated extension [Effect] {
-    func uniqued() -> [Effect] {
-        var seen = Set<Effect>()
+nonisolated extension Array where Element: Hashable {
+    func uniqued() -> [Element] {
+        var seen = Set<Element>()
         return filter { seen.insert($0).inserted }
     }
 }

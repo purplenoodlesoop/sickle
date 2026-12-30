@@ -35,6 +35,21 @@ targets:
       - name: Embed the installer of updates
         basedOnDependencyAnalysis: false
         script: cd "$SRCROOT/../shell" && "$SICKLE_DART" run molt:embed
+      # A Debug app is a copy for trying, beside the Sickle that is in use: Trial.swift keeps it out of sight.
+      - name: Name the trial copy
+        basedOnDependencyAnalysis: false
+        inputFiles: [$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)]
+        script: |
+          [ "$CONFIGURATION" = Debug ] || exit 0
+          plist="$TARGET_BUILD_DIR/$INFOPLIST_PATH"
+          for name in CFBundleName CFBundleDisplayName; do
+            /usr/bin/plutil -replace "$name" -string "Sickle trial" "$plist"
+          done
+          /usr/bin/plutil -replace LSUIElement -bool true "$plist"
+          # Nor is it offered for links and pages.
+          for types in CFBundleURLTypes CFBundleDocumentTypes; do
+            /usr/bin/plutil -remove "$types" "$plist" 2>/dev/null || true
+          done
     entitlements:
       path: Sickle/Sickle.entitlements
       properties:
@@ -91,6 +106,7 @@ targets:
           - "@executable_path/../Frameworks"
       configs:
         Debug:
+          PRODUCT_BUNDLE_IDENTIFIER: app.sickle.trial
           ENABLE_HARDENED_RUNTIME: NO
         Release:
           ENABLE_HARDENED_RUNTIME: YES

@@ -99,6 +99,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func registerHotKey() {
+        #if DEBUG
+            // The key belongs to the Sickle that is in use.
+            if Trial.isOn { return }
+        #endif
         guard let context else { return }
         hotKey?.register(Command.shortcut(
             for: .openLittle,
@@ -131,7 +135,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func switcherStep(_ step: Int) {
         guard let context, NSApp.isActive, let window = context.windows.frontmost else { return }
         if let shown = window.window, !shown.isKeyWindow, !(NSApp.keyWindow is OverlayPanel) {
-            shown.makeKeyAndOrderFront(nil)
+            window.comeForward()
         }
         context.overlay.switcherStep(in: window, by: step)
     }
@@ -174,7 +178,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldHandleReopen(_: NSApplication, hasVisibleWindows: Bool) -> Bool {
-        if !hasVisibleWindows { context?.windows.restore() }
+        if !hasVisibleWindows { context?.windows.comeForward() }
         return true
     }
 
