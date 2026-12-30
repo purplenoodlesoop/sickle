@@ -16,7 +16,8 @@ final class TabRegistry {
     let sessions: SessionStore
     let passwords = PasswordApps()
     private(set) lazy var signIn = SignIn(apps: passwords, trust: trust)
-    let pool = WKProcessPool()
+    let pool = PageProcesses.pool()
+    let memory = MemoryWatch()
     var zapped: (TabHost, String) -> Void = { _, _ in }
     var translationBatch: (TabHost, Int, [String], Int) -> Void = { _, _, _, _ in }
     var hosts: [TabID: TabHost] = [:]
@@ -191,6 +192,7 @@ final class TabRegistry {
         guard let space = store.state.space(containing: id), space.isPrivate else { return nil }
         if let existing = privateStores[space.id] { return existing }
         let fresh = WKWebsiteDataStore.nonPersistent()
+        PageProcesses.report(fresh, to: memory)
         privateStores[space.id] = fresh
         return fresh
     }

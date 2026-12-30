@@ -246,8 +246,15 @@
     "kind" : "minuteTicked",
     "payload" : {
       "at" : "1970-01-12T13:46:40Z",
+      "away" : true,
       "constrained" : true,
+      "heavy" : [
+        "tab"
+      ],
       "holding" : [
+
+      ],
+      "huge" : [
 
       ],
       "live" : [
@@ -255,7 +262,8 @@
       ],
       "playing" : [
         "other"
-      ]
+      ],
+      "shortage" : "warned"
     }
   },
   {

@@ -149,11 +149,13 @@ nonisolated extension ArchiveAction {
                 "id": id.rawValue, "at": Event.date(at),
             ])
         case let .remove(id): Event(kind: "archivedRemoved", payload: ["id": id.rawValue])
-        case let .tick(at, live, playing, holding, constrained): Event(
+        case let .tick(at, live, playing, holding, constrained, strain): Event(
                 kind: "minuteTicked",
                 payload: [
                     "at": Event.date(at), "live": Event.ids(live), "playing": Event.ids(playing),
                     "holding": Event.ids(holding), "constrained": constrained,
+                    "shortage": strain.shortage.rawValue, "heavy": Event.ids(strain.heavy),
+                    "huge": Event.ids(strain.huge), "away": strain.away,
                 ]
             )
         }

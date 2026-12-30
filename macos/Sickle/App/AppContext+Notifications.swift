@@ -15,15 +15,11 @@ extension AppContext {
             return registry.ensure(id)?.webView
         }
         notifications.attach(to: DataStores.shared, pool: registry.pool)
-        _ = store.observe { [weak self] state, previous in
-            let answers = state.settings.sites.capture.filter { $0.kind == .notifications }
-            let before = Set(previous.settings.sites.capture.filter { $0.kind == .notifications })
-            for answer in answers where !before.contains(answer) {
-                self?.notifications.policyChanged(host: answer.host, granted: answer.granted)
-            }
-            let hosts = Set(answers.map(\.host))
-            for answer in before where !hosts.contains(answer.host) {
-                self?.notifications.policyChanged(host: answer.host, granted: false)
+        _ = store.observe { [weak self] previous, state in
+            let changes = state.settings.sites
+                .notificationChanges(since: previous.settings.sites)
+            for (host, granted) in changes {
+                self?.notifications.policyChanged(host: host, granted: granted)
             }
         }
     }

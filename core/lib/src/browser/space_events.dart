@@ -6,6 +6,7 @@ import "package:sickle_core/src/settings/site_answers.dart";
 import "package:sickle_core/src/space/space.dart";
 import "package:sickle_core/src/space/space_theme.dart";
 import "package:sickle_core/src/state/records.dart";
+import "package:sickle_core/src/state/strain.dart";
 
 final tabArchived = Event<({String id, DateTime at})>();
 final tabRestored = Event<({String id, DateTime at})>();
@@ -18,6 +19,7 @@ final minuteTicked =
         ISet<String> playing,
         ISet<String> holding,
         bool constrained,
+        Strain strain,
       })
     >();
 

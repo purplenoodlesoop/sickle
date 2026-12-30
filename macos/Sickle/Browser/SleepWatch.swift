@@ -80,6 +80,9 @@ private extension SleepWatch {
 extension AppContext {
     func wireSleep() {
         sleep.watch()
+        registry.memory.changed = { [weak self] in self?.tick(at: Date()) }
+        PageProcesses.report(DataStores.shared, to: registry.memory)
+        registry.memory.start()
     }
 
     /// Pauses a tab that WebKit resumed on waking, before the user has done anything.

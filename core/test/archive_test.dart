@@ -157,6 +157,7 @@ void main() {
         playing: const ISetConst<String>({}),
         holding: ISet(const ["typing"]),
         constrained: false,
+        strain: noStrain,
       )).settled;
       expect(scope.state.archive.map((e) => e.tab.id), ["idle"]);
       expect(scope.state.loaded, isNot(contains("idle")));

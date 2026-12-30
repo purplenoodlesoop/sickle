@@ -1,6 +1,5 @@
 import ExtensionFoundation
 import Foundation
-import XPC
 
 nonisolated struct PasswordOffer {
     var app: AppExtensionIdentity
@@ -13,13 +12,13 @@ nonisolated struct PasswordOffer {
 /// The applications that offer passwords to Sickle. Each runs only while something is asked of it.
 final class PasswordApps {
     private var monitor: AppExtensionPoint.Monitor?
-    private var running: [AppExtensionIdentity: Connection] = [:]
-    private static let patience = Duration.seconds(3)
-
-    private struct Connection {
-        var process: AppExtensionProcess
-        var session: XPCSession
+    private let running = Connections<AppExtensionIdentity> { app, ended in
+        // Nobody else holds it, and its end is asked for once.
+        nonisolated(unsafe) let process = try await PasswordApps.launch(app, ended: ended)
+        return try Connection(process.makeXPCSession()) { process.invalidate() }
     }
+
+    private static let patience = Duration.seconds(3)
 
     func start() {
         Task { monitor = try? await AppExtensionPoint.Monitor(appExtensionPoint: .passwords) }
@@ -70,12 +69,7 @@ final class PasswordApps {
     }
 
     func rest() {
-        let ending = running.values
-        running = [:]
-        for connection in ending {
-            connection.session.cancel(reason: "done")
-            connection.process.invalidate()
-        }
+        running.end()
     }
 
     private func ask(
@@ -83,24 +77,16 @@ final class PasswordApps {
         _ question: PasswordQuestion,
         patience: Duration?
     ) async -> PasswordAnswer? {
-        guard let connection = try? await connection(to: app) else { return nil }
-        let session = connection.session
+        guard let connection = try? await running.to(app) else { return nil }
         let deadline = patience.map { patience in
             Task {
                 try await Task.sleep(for: patience)
-                session.cancel(reason: "no answer")
-                running[app] = nil
+                running.end(app)
             }
         }
         defer { deadline?.cancel() }
         return await withCheckedContinuation { answered in
-            do {
-                try session.send(question) { (result: Result<PasswordAnswer, any Error>) in
-                    answered.resume(returning: try? result.get())
-                }
-            } catch {
-                answered.resume(returning: nil)
-            }
+            connection.send(question) { answered.resume(returning: $0) }
         }
     }
 
@@ -111,17 +97,5 @@ final class PasswordApps {
         try await AppExtensionProcess(
             configuration: .init(appExtensionIdentity: app, onInterruption: ended)
         )
-    }
-
-    private func connection(to app: AppExtensionIdentity) async throws -> Connection {
-        if let open = running[app] { return open }
-        let process = try await Self.launch(app) { [weak self] in
-            Task { @MainActor in self?.running[app] = nil }
-        }
-        let session = try process.makeXPCSession()
-        try session.activate()
-        let connection = Connection(process: process, session: session)
-        running[app] = connection
-        return connection
     }
 }

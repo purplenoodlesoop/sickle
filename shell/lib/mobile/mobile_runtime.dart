@@ -223,6 +223,7 @@ class MobileRuntime implements PageEvents {
       playing: _playing,
       holding: _typed,
       constrained: false,
+      strain: core.noStrain,
     )).settled;
   }
 

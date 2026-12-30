@@ -38,7 +38,10 @@ final class ActionEventTests: XCTestCase {
         ]
         let archive: [ArchiveAction] = [
             .archive(tab, at: at), .restore(tab, at: at), .remove(tab),
-            .tick(at: at, live: [tab], playing: [other], holding: [], constrained: true),
+            .tick(
+                at: at, live: [tab], playing: [other], holding: [], constrained: true,
+                strain: Strain(shortage: .warned, heavy: [tab], away: true)
+            ),
         ]
         let spaces: [SpaceAction] = [
             .create(Space(id: space, name: "S")), .rename(space, "S2"), .setIcon(space, "star"),

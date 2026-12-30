@@ -33,6 +33,10 @@ final class Downloads: NSObject {
         entries.count { $0.state == .running || $0.state == .paused }
     }
 
+    func isRunning(from page: WKWebView) -> Bool {
+        entries.contains { $0.state == .running && $0.download?.webView === page }
+    }
+
     func track(_ download: WKDownload, suggested name: String) {
         download.delegate = self
         entries.append(

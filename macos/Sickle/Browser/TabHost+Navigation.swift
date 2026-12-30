@@ -77,6 +77,7 @@ extension TabHost: WKNavigationDelegate {
     func pageReplaced() {
         frameMedia = [:]
         translating = false
+        typedFrames = []
         holdingInput = false
         stopZapPicker()
         guard media != .silent else { return }

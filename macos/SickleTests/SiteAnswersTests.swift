@@ -48,4 +48,19 @@ final class SiteAnswersTests: XCTestCase {
         let data = try Profile.encoder.encode(answered)
         XCTAssertEqual(try Profile.decoder.decode(Settings.self, from: data), answered)
     }
+
+    func testASiteIsToldThatItMayNotifyAndThatItNoLongerMay() {
+        let notify = { SiteAnswers.none.answering(
+            host: "a.example",
+            kind: .notifications,
+            granted: $0
+        ) }
+        XCTAssertEqual(notify(true).notificationChanges(since: .none), ["a.example": true])
+        XCTAssertEqual(notify(false).notificationChanges(since: notify(true)), ["a.example": false])
+        XCTAssertEqual(
+            SiteAnswers.none.notificationChanges(since: notify(true)),
+            ["a.example": false]
+        )
+        XCTAssertEqual(notify(true).notificationChanges(since: notify(true)), [:])
+    }
 }

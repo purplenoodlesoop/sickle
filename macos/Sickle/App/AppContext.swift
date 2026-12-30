@@ -220,9 +220,10 @@ extension AppContext {
         store.dispatch(.archive(.tick(
             at: now,
             live: registry.liveIDs,
-            playing: Set(registry.playing.map(\.id)),
-            holding: Set(registry.holding.map(\.id)),
-            constrained: Power.constrained
+            playing: Set(registry.live.filter(\.isPlaying).map(\.id)),
+            holding: Set(registry.busy.map(\.id)),
+            constrained: Power.constrained,
+            strain: registry.memory.strain(of: registry.hosts, at: now)
         )))
         refreshWindows()
     }

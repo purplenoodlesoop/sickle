@@ -20,7 +20,13 @@ extension SpaceRules<T> on StoreAcc<T> {
           .copyWith(loaded: s.loaded.addAll(e.live))
           .ticking(e.at, live: e.live, busy: busy);
       return next.unloading(
-        next.idle(e.live, playing: busy, at: e.at, constrained: e.constrained),
+        next.idle(
+          e.live,
+          playing: busy,
+          at: e.at,
+          constrained: e.constrained,
+          strain: e.strain,
+        ),
       );
     }, part);
   }

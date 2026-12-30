@@ -54,6 +54,18 @@ nonisolated struct SiteAnswers: Hashable, Codable, Sendable {
         zoom = try container.decodeIfPresent([String: Double].self, forKey: .zoom) ?? [:]
     }
 
+    /// The sites that may show notifications from now on, or no longer may.
+    func notificationChanges(since earlier: SiteAnswers) -> [String: Bool] {
+        let answers = notificationAnswers, before = earlier.notificationAnswers
+        let gone = before.filter { answers[$0.key] == nil }.mapValues { _ in false }
+        return answers.filter { before[$0.key] != $0.value }.merging(gone) { new, _ in new }
+    }
+
+    private var notificationAnswers: [String: Bool] {
+        let answers = capture.filter { $0.kind == .notifications }.map { ($0.host, $0.granted) }
+        return Dictionary(answers, uniquingKeysWith: { _, last in last })
+    }
+
     func captureAnswer(host: String, kind: CaptureKind) -> Bool? {
         if let exact = capture.first(where: { $0.host == host && $0.kind == kind }) {
             return exact.granted

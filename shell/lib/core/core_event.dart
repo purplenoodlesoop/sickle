@@ -141,6 +141,12 @@ class CoreEvent {
       playing: _set("playing"),
       holding: _set("holding"),
       constrained: _b("constrained"),
+      strain: (
+        shortage: Shortage.values.byName(_s("shortage")),
+        heavy: _set("heavy"),
+        huge: _set("huge"),
+        away: _b("away"),
+      ),
     )),
     _ => _spaceOrSetting(scope),
   };

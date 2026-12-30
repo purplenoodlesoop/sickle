@@ -57,6 +57,12 @@ extension TabHost {
             || media.playing && media.hasVideo && (webView as? PageView)?.isShown == true
     }
 
+    /// In the middle of something that ends with the page.
+    var isBusy: Bool {
+        holdingInput || capturing || webView.fullscreenState != .notInFullscreen
+            || downloads.isRunning(from: webView)
+    }
+
     func applyZoom(for url: URL) {
         guard let host = url.host(), host != zoomedHost else { return }
         zoomedHost = host

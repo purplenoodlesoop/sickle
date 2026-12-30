@@ -39,11 +39,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         ))
         context.shortcuts = shortcuts
         hotKey = GlobalHotKey { [weak self] in self?.openLittleFromAnywhere() }
-        _ = context.store.observe { [weak self] state, previous in
-            guard state.shortcuts != previous.shortcuts else { return }
+        context.store.observeShortcuts { [weak self] shortcuts in
             self?.registerHotKey()
             if let menu = NSApp.mainMenu {
-                CommandMenu.refresh(menu, overrides: state.shortcuts)
+                CommandMenu.refresh(menu, overrides: shortcuts)
             }
         }
         registerHotKey()

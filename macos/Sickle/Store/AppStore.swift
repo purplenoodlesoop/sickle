@@ -36,7 +36,7 @@ final class AppStore {
     }
 
     func dispatch(_ action: Action) {
-        if case let .archive(.tick(_, live, _, _, _)) = action {
+        if case let .archive(.tick(_, live, _, _, _, _)) = action {
             loaded.formUnion(live)
         }
         link.send(action.event)
@@ -51,6 +51,14 @@ final class AppStore {
         await link.reached(link.send(action.event))
     }
 
+    /// Hands over the new shortcuts whenever they change.
+    func observeShortcuts(_ listener: @escaping ([String: KeyCombo]) -> Void) {
+        observe { previous, state in
+            if state.shortcuts != previous.shortcuts { listener(state.shortcuts) }
+        }
+    }
+
+    /// The listener is given the state as it was, then as it is.
     @discardableResult
     func observe(_ listener: @escaping (State, State) -> Void) -> UUID {
         let token = UUID()
@@ -75,7 +83,7 @@ final class AppStore {
         link.flush(then: done)
     }
 
-    private func apply(_: Int64, _ changes: [CoreChange]) {
+    func apply(_: Int64, _ changes: [CoreChange]) {
         let previous = state
         var next = state
         var pages: Set<TabID>?

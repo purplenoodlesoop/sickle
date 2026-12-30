@@ -44,7 +44,8 @@ extension TabRegistry {
 
     var playing: [TabHost] { hosts.values.filter(\.audible) }
 
-    var holding: [TabHost] { hosts.values.filter(\.holdingInput) }
+    /// What a page would lose if it slept: typed text, a call, a film in full screen, a download.
+    var busy: [TabHost] { hosts.values.filter(\.isBusy) }
 
     var live: [TabHost] { Array(hosts.values) }
 
