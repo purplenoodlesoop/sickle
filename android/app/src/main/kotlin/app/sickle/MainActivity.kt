@@ -80,7 +80,9 @@ class MainActivity :
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
+        // Everything here is made anew, and the tabs are in the profile. With its state, Android would first put back
+        // the bar of the activity before, whose engine ended with its process.
+        super.onCreate(null)
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
         filling = Filling(this)
@@ -109,7 +111,8 @@ class MainActivity :
                 }
         }
         installBlocker(runtime)
-        launch = intent?.let(::linkOf)
+        // Android made the activity again: its link was opened by the one before.
+        launch = if (savedInstanceState == null) intent?.let(::linkOf) else null
         val running = startFlutter()
         bar =
             FlutterFragment
@@ -400,6 +403,8 @@ class MainActivity :
 
     private fun linkOf(intent: Intent): Launch? {
         if (intent.action != Intent.ACTION_VIEW) return null
+        // Opened from the recent apps, Sickle is given the link again that it was once opened with.
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return null
         val url = intent.dataString ?: return null
         if (!url.startsWith("http")) return null
         return Launch(url, referrer?.host)
