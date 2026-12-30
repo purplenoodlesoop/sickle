@@ -56,12 +56,16 @@ in
   frameworks = task {
     about = "Build the shell into xcframeworks the macOS app links; with SICKLE_UPDATES and SICKLE_RELEASES, an app that hears of updates from the one and takes them from the other";
     on = "darwin";
-    inherit tools;
+    # Without what Flutter has for the other platforms, and the debug build that nothing links.
+    tools = [
+      (flutter.sdkFor [ "macos" ])
+      parts.shell.lay
+    ];
     run = ''
       lay-shell
       cd shell
       flutter pub get
-      flutter build macos-framework --no-profile --no-codesign --no-plugins --output=../macos/Flutter \
+      flutter build macos-framework --no-debug --no-profile --no-codesign --no-plugins --output=../macos/Flutter \
         --dart-define=SICKLE_UPDATES="''${SICKLE_UPDATES:-}" \
         --dart-define=SICKLE_RELEASES="''${SICKLE_RELEASES:-}" \
         --dart-define=SICKLE_UPDATE_EAGERLY="''${SICKLE_UPDATE_EAGERLY:-}"

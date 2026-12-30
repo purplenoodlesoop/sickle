@@ -52,7 +52,7 @@ let
       ${arguments} "''${settings[@]}" "''${signing[@]}"
   '';
   xcodeTools = [
-    flutter.sdk
+    (flutter.sdkFor [ "macos" ])
     pkgs.git
     parts.frameworks
     parts.xcodeproj
