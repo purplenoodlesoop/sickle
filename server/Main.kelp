@@ -57,7 +57,7 @@ _failed[Go, Log](String why) {
   Process.exit(1)
 }
 
-_serve[Rpc.Calling, Log, Fail<Sqlite.SqliteError>](Settings settings) {
+_serve[Go, Rpc.Calling, Log, Fail<Sqlite.SqliteError>](Settings settings) {
   with Time.runClock()
   with Random.run()
   with Sqlite.open(settings.database, Ledger.schema)

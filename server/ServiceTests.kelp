@@ -3,7 +3,7 @@ import Lib.Http (Credentials)
 import Lib.Ip (Endpoint)
 import Lib.Protobuf (Message)
 import Lib.Rpc (Calling, RpcError, Status, Unary)
-import Lib.Rpc.Client (Connection, Destination, Options, Security, Target)
+import Lib.Rpc.Client (CallStreams, Calls, Connection, Destination, Options, Security, Target)
 import Lib.Rpc.Server (Listen)
 import Lib.Sqlite
 import Service
@@ -19,7 +19,9 @@ import Std.Time (Duration)
 // A device of a group, or one that is not linked.
 type _Caller(Connection connection, Options options)
 
-a _ask[Calling, Message<q>, Message<a>](_Caller caller, Unary<q, a> method, q request) {
+type _Asking = [Calls, CallStreams, Calling]
+
+a _ask[_Asking, Message<q>, Message<a>](_Caller caller, Unary<q, a> method, q request) {
   caller.connection.call(method, request, caller.options)
 }
 
@@ -29,14 +31,11 @@ _Caller _of(_Caller caller, String group) {
 }
 
 // Runs the action beside a relay that keeps its things in memory.
-_relayed[Go, Async, Test](fn[Go, Async, Test, Fail<RpcError>](_Caller) action) {
+_relayed[Go, Async, Test](fn[_Asking, Test](_Caller) action) {
   _relayedWith(Time.minutes(1), action)
 }
 
-_relayedWith[Go, Async, Test](
-  Duration patience,
-  fn[Go, Async, Test, Fail<RpcError>](_Caller) action
-) {
+_relayedWith[Go, Async, Test](Duration patience, fn[_Asking, Test](_Caller) action) {
   result = try(() -> mapError(Sqlite.errorMessage, () -> mapError(Rpc.errorMessage, () -> {
     with Log.run(LogError)
     with Time.runClock()
@@ -44,6 +43,7 @@ _relayedWith[Go, Async, Test](
     with Sqlite.inMemory(Ledger.schema)
     with Service.remembering()
     with address = Server.serve(Plain(_anyPort), Server.usual, Service.routes(patience))
+    with Client.run()
     with connection = Target(to = At(address), security = Plaintext).connect()
     action(_Caller(connection, options = Client.usual))
   })))
@@ -64,7 +64,7 @@ Wire.Device _named(String id) {
   )
 }
 
-_Caller _joined[Calling](_Caller caller, String id) {
+_Caller _joined[_Asking](_Caller caller, String id) {
   _ = caller._ask(Wire.syncJoin, Wire.JoinRequest(device = Some(_named(id))))
   caller
 }
@@ -75,7 +75,7 @@ Array<Wire.Draft> _drafts(Int first, Int last) {
   )
 }
 
-Int _push[Calling](_Caller caller, Int first, Int last) {
+Int _push[_Asking](_Caller caller, Int first, Int last) {
   caller._ask(Wire.syncPush, Wire.PushRequest(drafts = _drafts(first, last))).head
 }
 
@@ -200,7 +200,7 @@ whoeverWatchesHearsNowAndThenWithoutNews[Test, Go, Async]() {
 }
 
 // The first changes that the group's watcher is told of. The action runs after the very first.
-Array<Array<(Int, String)>> _heard[Calling](_Caller caller, Int count, fn[Calling]() action) {
+Array<Array<(Int, String)>> _heard[_Asking](_Caller caller, Int count, fn[_Asking]() action) {
   told = Chan.make(0)
   watch = () -> caller.connection.receive(
     Wire.syncWatch,
@@ -235,7 +235,7 @@ aCodeLinksADevice[Test, Go, Async]() {
   _ = say(caller, Wire.RoleJoiner, "from the phone")
   Test.assertEqual([Bytes.fromString("from the mac")], hear(caller, Wire.RoleJoiner))
   Test.assertEqual([Bytes.fromString("from the phone")], hear(mac, Wire.RoleOpener))
-  refusal = (fn[Calling]() action) -> match try(action) {
+  refusal = (fn[_Asking]() action) -> match try(action) {
     Ok(_) -> None,
     Err(error) -> Some(error.status)
   }

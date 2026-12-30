@@ -7,7 +7,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+# What passed in another run is asked of its artifacts.
 permissions:
+  actions: read
   contents: read
 
 # A newer push ends the run of a branch. Each commit of main has a run of its own, and waits for none.
@@ -17,13 +19,13 @@ concurrency:
 
 jobs:
   check:
-    uses: purplenoodlesoop/core-flake/.github/workflows/check.yml@cb7208d72fe391e01c098d185cddb2dce72159d2
+    uses: purplenoodlesoop/core-flake/.github/workflows/check.yml@e84d14f6521edd56ba51a84c25dd064dd4f574a8
     with:
       parts: '["checks","core","shell","shell-apk","sync-vm"]'
       minutes: 45
 
   mac:
-    uses: purplenoodlesoop/core-flake/.github/workflows/elsewhere.yml@cb7208d72fe391e01c098d185cddb2dce72159d2
+    uses: purplenoodlesoop/core-flake/.github/workflows/elsewhere.yml@e84d14f6521edd56ba51a84c25dd064dd4f574a8
     with:
       name: mac
       machine: xcode-27

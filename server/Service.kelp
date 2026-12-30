@@ -21,7 +21,7 @@ import Std.String
 import Std.Time (Clock, Duration, Instant)
 
 /// What the methods work with.
-type Serving = [Sqlite, State<Slots>, State<Bell>, Clock, Random, Log]
+type Serving = [Sqlite, State<Slots>, State<Bell>, Clock, Random, Log, Async]
 
 // What a method may fail with, each of which has a status of its own.
 type _Failing = [Fail<Ledger.Refusal>, Fail<Linking.Refusal>, Fail<SqliteError>, Fail<RpcError>]
@@ -58,7 +58,7 @@ Array<Route<[Serving, r]>> routes(Duration patience) {
 
 // The group's devices
 
-Wire.JoinResponse _join[Serving, Calling, _Failing](Call call, Wire.JoinRequest request) {
+Wire.JoinResponse _join[Serving, _Failing](Call call, Wire.JoinRequest request) {
   group = _caller(call)
   Wire.Device(id, publicKey, sealedName, ...) = request.device.getOr(_nobody)
   device = DeviceId(id)
@@ -71,7 +71,7 @@ Wire.JoinResponse _join[Serving, Calling, _Failing](Call call, Wire.JoinRequest 
 Wire.Device _nobody =
   Wire.Device(id = "", publicKey = Empty.empty(), sealedName = Empty.empty(), lastSeenMs = 0)
 
-Wire.DevicesResponse _devices[Serving, Calling, _Failing](Call call, Wire.DevicesRequest _) {
+Wire.DevicesResponse _devices[Serving, _Failing](Call call, Wire.DevicesRequest _) {
   devices = Ledger.devices(_caller(call)).map((device) -> {
     DeviceId(id) = device.id
     Wire.Device(
@@ -84,14 +84,14 @@ Wire.DevicesResponse _devices[Serving, Calling, _Failing](Call call, Wire.Device
   Wire.DevicesResponse(devices)
 }
 
-Wire.LeaveResponse _leave[Serving, Calling, _Failing](Call call, Wire.LeaveRequest request) {
+Wire.LeaveResponse _leave[Serving, _Failing](Call call, Wire.LeaveRequest request) {
   group = _caller(call)
   Ledger.leave(group, DeviceId(request.deviceId))
   Bell.ring(group)
   Wire.LeaveResponse
 }
 
-Wire.MoveResponse _move[Serving, Calling, _Failing](Call call, Wire.MoveRequest request) {
+Wire.MoveResponse _move[Serving, _Failing](Call call, Wire.MoveRequest request) {
   group = _caller(call)
   notices = request.notices.map((sealed) ->
     Notice(groupId = group, deviceId = DeviceId(sealed.deviceId), sealedKey = sealed.sealedKey)
@@ -101,14 +101,14 @@ Wire.MoveResponse _move[Serving, Calling, _Failing](Call call, Wire.MoveRequest 
   Wire.MoveResponse
 }
 
-Wire.NoticeResponse _notice[Serving, Calling, _Failing](Call call, Wire.NoticeRequest request) {
+Wire.NoticeResponse _notice[Serving, _Failing](Call call, Wire.NoticeRequest request) {
   sealedKey = Ledger.notice(_caller(call), DeviceId(request.deviceId))
   Wire.NoticeResponse(sealedKey)
 }
 
 // The changes
 
-Wire.PushResponse _push[Serving, Calling, _Failing](Call call, Wire.PushRequest request) {
+Wire.PushResponse _push[Serving, _Failing](Call call, Wire.PushRequest request) {
   group = _caller(call)
   drafts = request.drafts.map((draft) -> (changeId = draft.id, sealed = draft.sealed))
   head = Ledger.push(group, drafts)
@@ -117,7 +117,7 @@ Wire.PushResponse _push[Serving, Calling, _Failing](Call call, Wire.PushRequest 
   Wire.PushResponse(head)
 }
 
-Wire.PullResponse _pull[Serving, Calling, _Failing](Call call, Wire.PullRequest request) {
+Wire.PullResponse _pull[Serving, _Failing](Call call, Wire.PullRequest request) {
   group = _caller(call)
   limit = Int.fromInt32(request.limit)
   pulled = Ledger.pull(group, request.after, if limit <= 0 { 200 } else { limit.min(_mostChanges) })
@@ -134,7 +134,7 @@ Wire.PullResponse _pull[Serving, Calling, _Failing](Call call, Wire.PullRequest 
 Int _mostChanges = 500
 
 // Until the caller goes away.
-_watch[Serving, Calling, _Failing](
+_watch[Serving, _Failing](
   Duration patience,
   Call call,
   Int after,
@@ -155,7 +155,7 @@ _watch[Serving, Calling, _Failing](
   _watch(patience, call, last.getOr(after), send)
 }
 
-Wire.CompactResponse _compact[Serving, Calling, _Failing](Call call, Wire.CompactRequest request) {
+Wire.CompactResponse _compact[Serving, _Failing](Call call, Wire.CompactRequest request) {
   group = _caller(call)
   (seq, sealed) = match request.snapshot {
     Some(snapshot) -> (snapshot.seq, snapshot.sealed),
@@ -171,7 +171,7 @@ Wire.Change _onWire(Change change) {
 
 // Linking a device
 
-Wire.OpenResponse _open[Serving, Calling, _Failing](Call call, Wire.OpenRequest _) {
+Wire.OpenResponse _open[Serving, _Failing](Call call, Wire.OpenRequest _) {
   group = _caller(call)
   slot = _uuid()
   now = Clock.now()
@@ -179,18 +179,18 @@ Wire.OpenResponse _open[Serving, Calling, _Failing](Call call, Wire.OpenRequest 
   Wire.OpenResponse(slot, expiresMs = _milliseconds(expires))
 }
 
-Wire.SlotsResponse _slots[Serving, Calling, _Failing](Call _, Wire.SlotsRequest _) {
+Wire.SlotsResponse _slots[Serving](Call _, Wire.SlotsRequest _) {
   Slots all = State.get()
   Wire.SlotsResponse(slots = all.ids(Clock.now()).map((SlotId(id)) -> id))
 }
 
-Wire.KnockResponse _knock[Serving, Calling, _Failing](Call _, Wire.KnockRequest request) {
+Wire.KnockResponse _knock[Serving, _Failing](Call _, Wire.KnockRequest request) {
   now = Clock.now()
   Attempt(attempt) = _changing((slots) -> slots.knock(now, SlotId(request.slot)))
   Wire.KnockResponse(attempt)
 }
 
-Wire.SendResponse _send[Serving, Calling, _Failing](Call call, Wire.SendRequest request) {
+Wire.SendResponse _send[Serving, _Failing](Call call, Wire.SendRequest request) {
   slot = SlotId(request.slot)
   role = _speaker(call, slot, request.role)
   if request.payload.length() > 4096 { _refuse(InvalidArgument, "payload too large") }
@@ -201,7 +201,7 @@ Wire.SendResponse _send[Serving, Calling, _Failing](Call call, Wire.SendRequest 
   Wire.SendResponse
 }
 
-Wire.ReceiveResponse _receive[Serving, Calling, _Failing](Call call, Wire.ReceiveRequest request) {
+Wire.ReceiveResponse _receive[Serving, _Failing](Call call, Wire.ReceiveRequest request) {
   slot = SlotId(request.slot)
   role = _speaker(call, slot, request.role)
   Slots all = State.get()
@@ -211,7 +211,7 @@ Wire.ReceiveResponse _receive[Serving, Calling, _Failing](Call call, Wire.Receiv
 }
 
 // Who speaks for the side that has the key proves it by the group.
-Linking.Role _speaker[Serving, Calling, _Failing](Call call, SlotId slot, Wire.Role role) {
+Linking.Role _speaker[Serving, _Failing](Call call, SlotId slot, Wire.Role role) {
   match role {
     Wire.RoleJoiner -> Linking.Joiner,
     Wire.RoleOpener -> {
@@ -281,7 +281,7 @@ Int _milliseconds(Instant instant) {
 
 Route<[Serving, r]> _answers[Message<q>, Described<q>, Message<a>, Described<a>](
   Unary<q, a> method,
-  a fn[Serving, Calling, _Failing](Call, q) answer
+  a fn[Serving, _Failing](Call, q) answer
 ) {
   Server.unary(method, (call, request) -> _answered(method.path, () -> answer(call, request)))
 }
