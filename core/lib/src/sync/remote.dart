@@ -243,8 +243,12 @@ final class Remote implements LinkRelay {
     }
   }
 
-  /// At once, whatever is still going on over it and goes wrong by that.
-  Future<void> close() => _channel.terminate().catchError((Object _) {});
+  /// What is under way may end, such as the last push. What does not, as over a
+  /// connection that is stuck, is cut off.
+  Future<void> close() => _channel
+      .shutdown()
+      .timeout(const Duration(seconds: 1), onTimeout: _channel.terminate)
+      .catchError((Object _) {});
 }
 
 extension Flowing<T> on Stream<T> {

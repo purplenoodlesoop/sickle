@@ -189,6 +189,9 @@ final class Syncer {
     _recording?.cancel();
     await _watchingWorld?.cancel();
     _watchingWorld = null;
+    if (!_line.isCompleted) {
+      _line.complete("this device closed it");
+    }
     await _remote?.close();
     _remote = null;
   }
@@ -232,6 +235,9 @@ final class Syncer {
         }
         await _flush();
         await _showPeers();
+        if (generation != _generation) {
+          return;
+        }
         wait = const Duration(seconds: 1);
         _line = Completer();
         _live = true;
