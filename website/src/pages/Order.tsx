@@ -70,7 +70,7 @@ const Hero = () => {
       <div class={css.heroText}>
         <h1>Everything you have open, in its place</h1>
         <p>
-          Sickle is a browser with a sidebar that sorts your pages: the few you always need, those a
+          Sickle is a browser whose sidebar sorts your pages into the few you always need, what a
           project needs, and whatever today brings.
         </p>
         <div class={css.act}>
@@ -116,17 +116,17 @@ const tiers: readonly { readonly name: string; readonly icon: IconName; readonly
     {
       name: "Favorites",
       icon: "arcs",
-      text: "The few you open every day, as icons at the top. They’re the same in every Space.",
+      text: "The few you open every day sit as icons at the top, the same in every Space.",
     },
     {
       name: "Pinned",
       icon: "pin",
-      text: "What a project needs, in folders if you like. Wander off, and one click brings the tab back to the page you pinned.",
+      text: "Project pages go here, in folders if you like. Wander off, and one click returns the tab to the page you pinned.",
     },
     {
       name: "Today",
       icon: "page",
-      text: "Everything else. After a day it moves to the archive, where you find it again. Or never, if you’d rather.",
+      text: "Everything else moves to the archive after a day, or never if you’d rather. You can still find it there.",
     },
   ];
 
@@ -159,7 +159,7 @@ const Links = () => {
   return (
     <div class={css.links}>
       <div>
-        <h3>From a pinned tab: Peek</h3>
+        <h3>Links in pinned tabs open in Peek</h3>
         <p>
           The page opens over the one you’re reading. Close it and you’re back, or keep it as a tab.
         </p>
@@ -173,7 +173,7 @@ const Links = () => {
         </Try>
       </div>
       <div class={css.desk}>
-        <h3>From another app: a Little window</h3>
+        <h3>Other apps open a Little window</h3>
         <p>One page and nothing else, over whatever you were doing. Your tabs don’t notice.</p>
         <div class={css.message}>
           <small>Ida</small>
@@ -186,13 +186,13 @@ const Links = () => {
               dispatch({ kind: "little", path: pathOfTab(soup.id) });
             }}
           >
-            recipes.example/lentil-soup
+            recipes.example/soup
           </a>
         </div>
       </div>
       <div>
-        <h3>By a rule: into its Space</h3>
-        <p>You say which site belongs where. The link goes there by itself, and can be undone.</p>
+        <h3>Rules send a link to its Space</h3>
+        <p>You say which site belongs where. A link goes there by itself, and you can undo it.</p>
         <p class={css.rule}>
           <code>recipes.example</code>
           <Icon name="forward" size={14} />
@@ -206,7 +206,7 @@ const Links = () => {
           }}
           path={pathOfTab(soup.id)}
         >
-          recipes.example/lentil-soup
+          recipes.example/soup
         </Try>
       </div>
     </div>
@@ -236,8 +236,8 @@ export const Order = () => (
     <section class={css.section}>
       <h2>Swipe, and you’re somewhere else</h2>
       <p class={css.lead}>
-        A Space has its own pinned tabs, its own Today and its own colours, and the whole window
-        takes them on. Work stays at work.
+        A Space has its own pinned tabs, its own Today, and its own colors, which the whole window
+        takes on. Work stays at work.
       </p>
       <Spaces />
     </section>
@@ -260,8 +260,8 @@ export const Order = () => (
     <section class={`${css.section} ${css.desk}`}>
       <h2>Side by side, as one tab</h2>
       <p class={css.lead}>
-        Two to four pages share the window and one row in the sidebar. Pull the line between them,
-        or drag a tab from the sidebar onto this page.
+        Two to four pages share the window and a single sidebar row. Pull the line between them, or
+        drag a tab from the sidebar onto this page.
       </p>
       <Beside isMain />
     </section>

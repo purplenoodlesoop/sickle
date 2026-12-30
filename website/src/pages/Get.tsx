@@ -33,8 +33,8 @@ export const Get = () => (
             got it with may install others.
           </p>
           <p class={css.small}>
-            Without Split View, Little windows, Boosts and extensions of your own, which only the
-            Mac has so far.
+            Split View, Little windows, Boosts, and extensions of your own are only on the Mac so
+            far.
           </p>
         </div>
       </div>
@@ -42,16 +42,16 @@ export const Get = () => (
     <section class={css.section}>
       <h2>It keeps itself up to date</h2>
       <p class={css.lead}>
-        A newer Sickle shows as one line at the bottom of the sidebar. Click it, and your windows
-        and tabs are back a moment later. A Mac that nobody is at does it by itself, but never while
-        something downloads or plays, or while a private window is open. Nothing is installed that
-        isn’t signed with the two keys Sickle knows.
+        A newer Sickle appears as one line at the bottom of the sidebar. Click it, and your windows
+        and tabs are back a moment later. When nobody’s at the Mac, Sickle updates itself, but never
+        while something downloads or plays, or while a private window is open. It installs only
+        what’s signed with the two keys it knows.
       </p>
     </section>
     <section class={css.section}>
       <h2>Or build it yourself</h2>
       <p class={css.lead}>
-        One command fetches whatever else it needs. A Sickle you built has no updates.
+        One command fetches whatever else it needs. Your own build gets no updates.
       </p>
       <div class={css.ways}>
         <div>
@@ -74,7 +74,7 @@ export const Get = () => (
     <section class={css.section}>
       <h2>Before you move in</h2>
       <p class={css.lead}>
-        It’s young. Passkeys don’t work yet, there’s no password manager, and it won’t import what
+        It’s young. Passkeys don’t work yet, it keeps no passwords itself, and it won’t import what
         you have in another browser.{" "}
         <a class={css.link} href="/docs/questions">
           The rest of what it doesn’t do
@@ -91,7 +91,7 @@ export const Get = () => (
       <a class={css.link} href="/docs/shortcuts">
         Shortcuts
       </a>
-      <span>MIT licence</span>
+      <span>MIT license</span>
     </footer>
   </article>
 );

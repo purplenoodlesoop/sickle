@@ -85,8 +85,8 @@ export const tabs: readonly Tab[] = [
     space: "sickle",
     says: [
       "Half of the moon is always lit, the half that faces the sun. What changes is how much of that half faces us.",
-      "A few days after new moon the sun shines on it from almost behind. We see only a thin edge of the lit side, bent around the ball: a sickle.",
-      "North of the equator the edge is on the right while the moon grows, and on the left while it shrinks. South of it, it’s the other way round.",
+      "A few days after new moon, the sun shines on it almost from behind. We see only a thin edge of the lit side, bent around the ball: a sickle.",
+      "North of the equator, the edge is on the right while the moon grows, and on the left while it shrinks. South of it, it’s the other way around.",
     ],
   },
   {
@@ -96,7 +96,7 @@ export const tabs: readonly Tab[] = [
     hue: 40,
     space: "home",
     says: [
-      "Soften an onion and two carrots in oil. Add a cup of red lentils, a spoon of cumin and four cups of water.",
+      "Soften an onion and two carrots in oil. Add a cup of red lentils, a spoonful of cumin, and four cups of water.",
       "Twenty minutes later it’s soup. Lemon at the end, not before.",
     ],
   },
@@ -116,7 +116,7 @@ export const tabs: readonly Tab[] = [
     space: "sickle",
     sign: "dev",
     says: [
-      "A page you’re building. It’s named after its project and its port, so you find it again.",
+      "A page you’re building. It’s named after its project and its port, so you can find it again.",
     ],
   },
   {
@@ -127,7 +127,7 @@ export const tabs: readonly Tab[] = [
     space: "sickle",
     sign: "playing",
     says: [
-      "Whatever plays can be paused from the sidebar, in whichever Space you are. A tab that plays is never put to sleep.",
+      "You can pause whatever’s playing from the sidebar, no matter which Space you’re in. A tab that’s playing is never put to sleep.",
     ],
   },
   {
