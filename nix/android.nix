@@ -1,6 +1,7 @@
 # What is done with the Android app on the machine of the one who writes it. The app itself is the
 # package `shell-apk` (dart.nix), which Nix builds on x86_64 Linux: a Mac needs such a machine as a builder.
 {
+  check,
   task,
   parts,
   pkgs,
@@ -59,6 +60,9 @@ in
       printf '%s\n' "$PWD/dist/sickle-debug.apk"
     '';
   };
+
+  # The check `shell-apk-signs` does what this one does, but for the program itself.
+  android-build-is-there = check { run = "test -x ${lib.getExe parts.android-build}"; };
 
   android-release = task {
     about = "Build dist/sickle-android.apk for anyone, and for the updates: the Android app, signed with the release key";
