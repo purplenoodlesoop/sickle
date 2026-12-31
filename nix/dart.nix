@@ -41,6 +41,7 @@ in
     files."packages/molt" = updates.molt;
     files."android/updates.properties" = pkgs.writeText "updates.properties" ''
       key=${updates.key}
+      listen=${lib.removeSuffix "/${updates.app}" updates.listen}
       signer=${updates.signer}
       app=${updates.app}
       build=${updates.build}
