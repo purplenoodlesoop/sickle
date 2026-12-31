@@ -140,15 +140,19 @@ class Updating {
     ..._overrides,
   };
 
-  static Set<StoreOverride> get _overrides => {
-    updateFeed.overrideWith(
-      Store.accum(
-        (_) => Feed(
-          push: Uri.parse("$service/${Platform.operatingSystem}"),
-          files: Uri.parse(_files),
-        ),
+  static void receiveUpdate() => installUnseen({_source});
+
+  static StoreOverride get _source => updateFeed.overrideWith(
+    Store.accum(
+      (_) => Feed(
+        push: Uri.parse("$service/${Platform.operatingSystem}"),
+        files: Uri.parse(_files),
       ),
     ),
+  );
+
+  static Set<StoreOverride> get _overrides => {
+    _source,
     updateFree.overrideWith(Store.derive((s) => standing(s).free)),
     updateInstaller.overrideWith(
       Store.accum(

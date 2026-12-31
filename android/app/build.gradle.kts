@@ -23,6 +23,7 @@ android {
     }
 
     defaultConfig {
+        manifestPlaceholders["moltListen"] = updates.getProperty("listen", "")
         applicationId = updates.getProperty("app", "app.sickle")
         minSdk = 29
         targetSdk = flutter.targetSdkVersion

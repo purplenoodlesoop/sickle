@@ -5,6 +5,10 @@ import "package:shell/app/frame_watch.dart";
 import "package:shell/app/views.dart";
 import "package:shell/bridge/sidebar.g.dart";
 import "package:shell/core/core_runtime.dart";
+import "package:shell/update/store/updating.dart";
+
+@pragma("vm:entry-point")
+void updateUnseen() => Updating.receiveUpdate();
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
