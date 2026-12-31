@@ -1,7 +1,7 @@
 name: shell
 description: The shell of Sickle, its sidebar, Command Bar and settings, embedded in the macOS app.
 publish_to: none
-version: 0.1.4
+version: 0.1.5
 
 environment:
   sdk: ^3.11.4
